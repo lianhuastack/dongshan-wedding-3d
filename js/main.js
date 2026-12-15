@@ -1,42 +1,27 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildCourtyardArchitecture } from './scene-architecture.js?v=6';
-import { buildWeddingDecor } from './scene-decor.js?v=6';
+import { buildCourtyardArchitecture } from './scene-architecture.js?v=7';
+import { buildWeddingDecor } from './scene-decor.js?v=7';
 
 // =========================================================
-// 1. STATION PRESETS (Camera Views + Real Empty-Venue Data)
+// 1. STATION PRESETS (Camera Views)
 // =========================================================
 const STATIONS = {
   entrance: {
-    tag: '南侧门庭与穿堂席位',
-    title: '東山書院 · 穿堂宾客席与门楣',
-    desc: '加深后的南侧穿堂木梁过厅，两侧整齐陈列 16 把香槟金金属竹节椅；大门外斑驳粉墙悬挂「墨池 Tea house」与左上角镶花的「東山書院」铜牌。',
     camPos: new THREE.Vector3(0.0, 1.85, 15.2),
     target: new THREE.Vector3(0.0, 1.45, 4.5),
-    img: './assets/photos/entrance-sign.jpg',
-    videoSeek: 0,
     pinPos: new THREE.Vector3(-3.6, 2.25, 11.75),
     pinLabel: '东山门庭',
   },
   sachet: {
-    tag: '西侧互动区',
-    title: '油纸伞下 · 制香囊手作案',
-    desc: '手绘梅花油纸伞撑起一方雅致空间，竹节麻绳架悬挂瓷瓶与刺绣香囊，古木桌上陈列 20 味草本香料与陶制研钵。',
     camPos: new THREE.Vector3(-1.85, 1.78, -0.45),
     target: new THREE.Vector3(-5.85, 1.35, -1.55),
-    img: './assets/photos/sachet-wide.jpg',
-    videoSeek: 14,
     pinPos: new THREE.Vector3(-5.4, 1.95, -1.4),
     pinLabel: '制香囊处',
   },
   fans: {
-    tag: '东侧打卡区',
-    title: '白墙团扇阵 · 茶歇花艺台',
-    desc: '斑驳粉墙前错落悬垂二十余柄彩绘团扇，微风轻旋；原木交叉腿长案与双层展架移至廊沿处，陈列中式茶饮与 NFC 鲜榨果汁。',
     camPos: new THREE.Vector3(1.85, 1.72, 0.35),
     target: new THREE.Vector3(6.2, 1.48, -0.45),
-    img: './assets/photos/eave-floral.jpg',
-    videoSeek: 25,
     pinPos: new THREE.Vector3(5.85, 2.05, -0.4),
     pinLabel: '团扇茶歇',
   },
@@ -512,7 +497,7 @@ function updateCeremonialTour(dt) {
 let isNoon = false; // false = 傍晚夕阳 (default), true = 正午晴光
 let noonFactor = 0;
 
-function flyToStation(key, openCard = true) {
+function flyToStation(key) {
   const st = STATIONS[key];
   if (!st) return;
   stopCeremonialTour();
@@ -528,14 +513,6 @@ function flyToStation(key, openCard = true) {
   document.querySelectorAll('.dock-item').forEach((el) => {
     el.classList.toggle('active', el.dataset.view === key);
   });
-
-  if (openCard) {
-    document.getElementById('station-tag').textContent = st.tag;
-    document.getElementById('station-title').textContent = st.title;
-    document.getElementById('station-desc').textContent = st.desc;
-    document.getElementById('station-img').src = st.img;
-    document.getElementById('station-card').classList.remove('collapsed');
-  }
 }
 
 controls.addEventListener('start', () => {
@@ -575,17 +552,11 @@ function updateHotspotPins() {
   }
 }
 
-// Note: Walkthrough video (18MB) is loaded strictly on-demand when user opens "空场实拍" to keep initial load fast!
-
 // =========================================================
-// 8. UI CONTROLS & MEDIA MODAL
+// 7. UI CONTROLS
 // =========================================================
 document.querySelectorAll('.dock-item').forEach((btn) => {
-  btn.addEventListener('click', () => flyToStation(btn.dataset.view, true));
-});
-
-document.getElementById('card-close').addEventListener('click', () => {
-  document.getElementById('station-card').classList.add('collapsed');
+  btn.addEventListener('click', () => flyToStation(btn.dataset.view));
 });
 
 const btnTime = document.getElementById('btn-time');
@@ -615,80 +586,6 @@ if (btnTour) {
     else startCeremonialTour();
   });
 }
-
-const mediaModal = document.getElementById('media-modal');
-const walkthroughVideo = document.getElementById('walkthrough-video');
-
-function openModal(tabName = 'video', seekSec = null) {
-  mediaModal.hidden = false;
-  document.querySelectorAll('.tab-btn').forEach((b) => {
-    b.classList.toggle('active', b.dataset.tab === tabName);
-  });
-  document.querySelectorAll('.tab-pane').forEach((p) => {
-    p.classList.toggle('active', p.id === `pane-${tabName}`);
-  });
-  if (tabName === 'video' && seekSec !== null) {
-    walkthroughVideo.currentTime = seekSec;
-    walkthroughVideo.play().catch(() => {});
-  }
-}
-
-function closeModal() {
-  mediaModal.hidden = true;
-  walkthroughVideo.pause();
-}
-
-document.getElementById('btn-gallery').addEventListener('click', () => openModal('video'));
-document.getElementById('modal-close').addEventListener('click', closeModal);
-mediaModal.addEventListener('click', (e) => {
-  if (e.target === mediaModal) closeModal();
-});
-
-document.querySelectorAll('.tab-btn').forEach((btn) => {
-  btn.addEventListener('click', () => openModal(btn.dataset.tab));
-});
-
-document.querySelectorAll('.chapter-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const sec = Number(btn.dataset.time || 0);
-    walkthroughVideo.currentTime = sec;
-    walkthroughVideo.play().catch(() => {});
-  });
-});
-
-document.getElementById('btn-station-video').addEventListener('click', () => {
-  const st = STATIONS[activeView] || STATIONS.overview;
-  openModal('video', st.videoSeek);
-});
-
-document.getElementById('btn-station-photo').addEventListener('click', () => openModal('photos'));
-document.getElementById('station-preview').addEventListener('click', () => {
-  const st = STATIONS[activeView] || STATIONS.overview;
-  openLightbox(st.img, st.title);
-});
-
-const lightbox = document.getElementById('lightbox');
-const lightboxImg = document.getElementById('lightbox-img');
-const lightboxCap = document.getElementById('lightbox-caption');
-
-function openLightbox(src, caption) {
-  lightboxImg.src = src;
-  lightboxCap.textContent = caption || '';
-  lightbox.hidden = false;
-}
-
-document.querySelectorAll('.photo-card').forEach((card) => {
-  card.addEventListener('click', () => {
-    const img = card.querySelector('img');
-    const cap = card.querySelector('figcaption');
-    openLightbox(img.src, cap ? cap.textContent : '');
-  });
-});
-
-document.getElementById('lightbox-close').addEventListener('click', () => (lightbox.hidden = true));
-lightbox.addEventListener('click', (e) => {
-  if (e.target === lightbox) lightbox.hidden = true;
-});
 
 // =========================================================
 // 9. ANIMATION LOOP (傍晚夕阳 <-> 正午晴光)

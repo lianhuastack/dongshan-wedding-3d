@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
   <script type="importmap">
     {
       "imports": {
@@ -29,7 +29,7 @@
     <div class="loader-card">
       <div class="seal-mark">東山</div>
       <h1 class="loader-title">東山書院 · 婚礼场布</h1>
-      <p class="loader-sub">正在搭建中式庭院三维空间与花艺光影…</p>
+      <p class="loader-sub">正在搭建中式庭院三维空间与光影…</p>
       <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
     </div>
   </div>
@@ -40,7 +40,7 @@
       <div class="seal-badge">東山</div>
       <div class="brand-text">
         <h1>東山書院 · 新中式庭院场布</h1>
-        <p>墨池 Tea house · 纯空场 3D 漫游与实景归档</p>
+        <p>墨池 Tea house · 3D 沉浸庭院漫游</p>
       </div>
     </div>
 
@@ -57,34 +57,12 @@
         <span class="btn-icon">○</span>
         <span>泡泡氛围</span>
       </button>
-      <button class="pill-btn" id="btn-tour" title="正门缓步巡游：大门进 → 主仪式停留 → 左看制香囊 → 右看团扇茶歇">
+      <button class="pill-btn accent" id="btn-tour" title="正门缓步巡游：大门进 → 主仪式停留 → 左看制香囊 → 右看团扇茶歇">
         <span class="btn-icon">▶</span>
         <span>礼宾巡游</span>
       </button>
-      <button class="pill-btn accent" id="btn-gallery" title="查看纯空场实拍照片与漫游视频">
-        <span class="btn-icon">▣</span>
-        <span>空场实拍</span>
-      </button>
     </div>
   </header>
-
-  <!-- Right Station Info Card (Contextual) -->
-  <aside class="station-card" id="station-card" aria-live="polite">
-    <button class="card-close" id="card-close" title="收起说明">×</button>
-    <div class="station-tag" id="station-tag">主仪式区</div>
-    <h2 class="station-title" id="station-title">竹编流云 · 明黄路引</h2>
-    <p class="station-desc" id="station-desc">
-      黛瓦木廊之下，手工竹编飘带顺檐垂落，明黄褶皱地布沿青石阶铺展至天井中央，两侧橙黄花艺与青瓦白石地灯相映。
-    </p>
-    <div class="station-preview" id="station-preview">
-      <img id="station-img" src="./assets/photos/eave-floral.jpg" alt="空场实景参考" />
-      <div class="preview-caption">点击查看大图或播放实拍片段</div>
-    </div>
-    <div class="station-actions">
-      <button class="mini-btn" id="btn-station-video">▶ 播放该区实拍视频</button>
-      <button class="mini-btn ghost" id="btn-station-photo">查看高清实景</button>
-    </div>
-  </aside>
 
   <!-- Bottom Camera Navigation Dock -->
   <nav class="bottom-dock" aria-label="视角切换">
@@ -129,121 +107,6 @@
     左下角圆形摇杆漫游 · 右下角圆形旋钮调视角 · 滚轮缩放
   </div>
 
-  <!-- Fullscreen Empty-Venue Real Media Modal -->
-  <div class="modal-backdrop" id="media-modal" hidden>
-    <div class="modal-panel">
-      <div class="modal-header">
-        <div>
-          <h3>東山書院 · 纯空场实拍影像</h3>
-          <p>原始 35 秒庭院空场漫游视频与各区域无人物高清细节</p>
-        </div>
-        <button class="modal-close" id="modal-close" aria-label="关闭">×</button>
-      </div>
-
-      <div class="modal-tabs">
-        <button class="tab-btn active" data-tab="video">实拍漫游视频 (35s)</button>
-        <button class="tab-btn" data-tab="photos">空场高清图集</button>
-        <button class="tab-btn" data-tab="before">布置前建筑原貌</button>
-      </div>
-
-      <div class="modal-body">
-        <!-- Tab 1: Video -->
-        <div class="tab-pane active" id="pane-video">
-          <div class="video-layout">
-            <div class="video-frame">
-              <video id="walkthrough-video" controls playsinline preload="none" poster="./assets/photos/eave-floral.jpg">
-                <source src="./assets/video/walkthrough.mp4" type="video/mp4" />
-                您的浏览器暂不支持视频播放。
-              </video>
-            </div>
-            <div class="video-chapters">
-              <h4>快捷章节定位</h4>
-              <button class="chapter-btn" data-time="0">
-                <span class="ch-time">00:00</span>
-                <div>
-                  <strong>主仪式区全景</strong>
-                  <small>明黄路引、竹编飘带与正面花艺</small>
-                </div>
-              </button>
-              <button class="chapter-btn" data-time="6">
-                <span class="ch-time">00:06</span>
-                <div>
-                  <strong>竹编云片近景</strong>
-                  <small>廊檐悬垂装置与石阶褶皱细节</small>
-                </div>
-              </button>
-              <button class="chapter-btn" data-time="14">
-                <span class="ch-time">00:14</span>
-                <div>
-                  <strong>左侧 · 制香囊互动区</strong>
-                  <small>油纸伞、竹架香囊挂饰与 20 味香料案</small>
-                </div>
-              </button>
-              <button class="chapter-btn" data-time="25">
-                <span class="ch-time">00:25</span>
-                <div>
-                  <strong>右侧 · 团扇茶歇墙</strong>
-                  <small>白墙彩色团扇阵与木案花艺</small>
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tab 2: Empty Venue Photos -->
-        <div class="tab-pane" id="pane-photos">
-          <div class="photo-grid">
-            <figure class="photo-card">
-              <img data-video-frame="stage" src="./assets/photos/eave-floral.jpg" alt="主仪式区空场全景" loading="lazy" />
-              <figcaption>主仪式区 · 竹编飘带与明黄路引</figcaption>
-            </figure>
-            <figure class="photo-card">
-              <img src="./assets/photos/eave-floral.jpg" alt="屋檐花艺特写" loading="lazy" />
-              <figcaption>黛瓦廊檐 · 橙黄花艺与垂丝尾穗苋</figcaption>
-            </figure>
-            <figure class="photo-card">
-              <img src="./assets/photos/sachet-wide.jpg" alt="制香囊区全景" loading="lazy" />
-              <figcaption>左侧廊道 · 大油纸伞与制香囊竹架</figcaption>
-            </figure>
-            <figure class="photo-card">
-              <img src="./assets/photos/sachet-close.jpg" alt="制香囊香料案细节" loading="lazy" />
-              <figcaption>人生何处不香逢 · 20 味草本香料与研钵</figcaption>
-            </figure>
-            <figure class="photo-card">
-              <img data-video-frame="fans" src="./assets/photos/sachet-wide.jpg" alt="团扇茶歇墙" loading="lazy" />
-              <figcaption>右侧廊道 · 白墙彩色团扇阵与饮品台</figcaption>
-            </figure>
-            <figure class="photo-card">
-              <img src="./assets/photos/entrance-sign.jpg" alt="东山书院招牌" loading="lazy" />
-              <figcaption>大门口 · 東山書院铜牌与墨池茶室花饰</figcaption>
-            </figure>
-          </div>
-        </div>
-
-        <!-- Tab 3: Before Setup -->
-        <div class="tab-pane" id="pane-before">
-          <div class="photo-grid two-col">
-            <figure class="photo-card">
-              <img src="./assets/photos/before-courtyard.jpg" alt="布置前庭院原貌" loading="lazy" />
-              <figcaption>布置前 · 穿堂望向天井与正厅原貌</figcaption>
-            </figure>
-            <figure class="photo-card">
-              <img src="./assets/photos/before-gate.jpg" alt="布置前大门入口" loading="lazy" />
-              <figcaption>布置前 · 隔扇大门与青石过厅</figcaption>
-            </figure>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Lightbox for Photo Zoom -->
-  <div class="lightbox" id="lightbox" hidden>
-    <button class="lightbox-close" id="lightbox-close">×</button>
-    <img id="lightbox-img" src="" alt="" />
-    <div class="lightbox-caption" id="lightbox-caption"></div>
-  </div>
-
-  <script type="module" src="./js/main.js?v=6"></script>
+  <script type="module" src="./js/main.js?v=7"></script>
 </body>
 </html>
