@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildCourtyardArchitecture } from './scene-architecture.js?v=15';
-import { buildWeddingDecor } from './scene-decor.js?v=15';
+import { buildCourtyardArchitecture } from './scene-architecture.js?v=16';
+import { buildWeddingDecor } from './scene-decor.js?v=16';
 
 // =========================================================
 // 1. STATION PRESETS (Camera Views)
@@ -51,22 +51,10 @@ camera.position.copy(STATIONS.entrance.camPos);
 
 const EYE_HEIGHT = 1.68;
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = false; // 滑一下动一下，松手即停不漂移
-controls.enablePan = true;
-controls.screenSpacePanning = false; // 仅沿水平地面平移，不飞起
-controls.panSpeed = 0.98;
-controls.rotateSpeed = 0.43;
-controls.mouseButtons = {
-  LEFT: THREE.MOUSE.PAN,
-  MIDDLE: THREE.MOUSE.DOLLY,
-  RIGHT: THREE.MOUSE.ROTATE,
-};
-controls.touches = {
-  ONE: THREE.TOUCH.PAN,
-  TWO: THREE.TOUCH.DOLLY_ROTATE,
-};
-controls.minPolarAngle = Math.PI * 0.32;
-controls.maxPolarAngle = Math.PI * 0.62;
+controls.enableDamping = false;
+controls.enableRotate = false; // 由自定义原地滑动旋转接管，与右下角旋钮 100% 一致
+controls.enablePan = false;
+controls.enableZoom = true;
 controls.minDistance = 0.8;
 controls.maxDistance = 24.0;
 controls.target.copy(STATIONS.entrance.target);
@@ -504,6 +492,42 @@ rotRing.addEventListener('pointerup', (e) => {
   if (e.pointerId === rotPointerId) resetLookPad();
 });
 rotRing.addEventListener('pointercancel', resetLookPad);
+
+// Main 3D canvas drag: identical in-place swipe look rotation as the bottom-right control!
+let canvasDragging = false;
+let canvasPointerId = null;
+let canvasLastX = 0;
+let canvasLastY = 0;
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  canvasDragging = true;
+  canvasPointerId = e.pointerId;
+  canvasLastX = e.clientX;
+  canvasLastY = e.clientY;
+  isFlying = false;
+  stopCeremonialTour();
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!canvasDragging || e.pointerId !== canvasPointerId) return;
+  const dx = e.clientX - canvasLastX;
+  const dy = e.clientY - canvasLastY;
+  canvasLastX = e.clientX;
+  canvasLastY = e.clientY;
+  rotateCameraBySwipe(dx, dy);
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (e.pointerId === canvasPointerId) {
+    canvasDragging = false;
+    canvasPointerId = null;
+  }
+});
+window.addEventListener('pointercancel', () => {
+  canvasDragging = false;
+  canvasPointerId = null;
+});
 
 // =========================================================
 // 6. CAMERA FLIGHT & 3D PROJECTED HOTSPOT PINS
