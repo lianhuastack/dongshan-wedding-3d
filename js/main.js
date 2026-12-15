@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildCourtyardArchitecture } from './scene-architecture.js?v=16';
-import { buildWeddingDecor } from './scene-decor.js?v=16';
+import { buildCourtyardArchitecture } from './scene-architecture.js?v=17';
+import { buildWeddingDecor } from './scene-decor.js?v=17';
 
 // =========================================================
 // 1. STATION PRESETS (Camera Views)
@@ -414,22 +414,12 @@ function applyFreeWalk(dt) {
 }
 
 // =========================================================
-// 5B. CIRCULAR 2D LOOK CONTROL (右下角：滑一下动一下、停手即停，绝不吸住一直旋转)
+// 5B. IN-PLACE CANVAS SWIPE LOOK ROTATION (拖动画面：滑一下动一下、停手即停)
 // =========================================================
-const rotDial = document.getElementById('rot-dial');
-const rotRing = document.getElementById('rot-ring');
-const rotKnob = document.getElementById('rot-knob');
-
-let rotDragging = false;
-let rotPointerId = null;
-let rotLastX = 0;
-let rotLastY = 0;
-
 function rotateCameraBySwipe(dx, dy) {
   const offset = new THREE.Vector3().subVectors(controls.target, camera.position);
   const dist = Math.max(1.5, offset.length());
 
-  // Gentle direct delta rotation: move mouse/finger -> view turns proportionally and stops immediately!
   const yawDelta = -dx * 0.0045;
   const pitchDelta = -dy * 0.0032;
 
@@ -442,58 +432,6 @@ function rotateCameraBySwipe(dx, dy) {
   controls.target.copy(camera.position).add(offset);
 }
 
-function updateLookKnobVisual(clientX, clientY) {
-  const rect = rotRing.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  const maxR = rect.width * 0.34;
-  let ox = clientX - cx;
-  let oy = clientY - cy;
-  const d = Math.hypot(ox, oy);
-  if (d > maxR) {
-    ox = (ox / d) * maxR;
-    oy = (oy / d) * maxR;
-  }
-  rotKnob.style.transform = `translate(${ox}px, ${oy}px)`;
-}
-
-function resetLookPad() {
-  rotDragging = false;
-  rotPointerId = null;
-  rotKnob.style.transform = 'translate(0px, 0px)';
-  rotDial.classList.remove('active');
-}
-
-rotRing.addEventListener('pointerdown', (e) => {
-  e.stopPropagation();
-  rotDragging = true;
-  rotPointerId = e.pointerId;
-  rotLastX = e.clientX;
-  rotLastY = e.clientY;
-  rotRing.setPointerCapture(e.pointerId);
-  rotDial.classList.add('active');
-  isFlying = false;
-  stopCeremonialTour();
-  updateLookKnobVisual(e.clientX, e.clientY);
-});
-
-rotRing.addEventListener('pointermove', (e) => {
-  if (!rotDragging || e.pointerId !== rotPointerId) return;
-  e.stopPropagation();
-  const dx = e.clientX - rotLastX;
-  const dy = e.clientY - rotLastY;
-  rotLastX = e.clientX;
-  rotLastY = e.clientY;
-  updateLookKnobVisual(e.clientX, e.clientY);
-  rotateCameraBySwipe(dx, dy);
-});
-
-rotRing.addEventListener('pointerup', (e) => {
-  if (e.pointerId === rotPointerId) resetLookPad();
-});
-rotRing.addEventListener('pointercancel', resetLookPad);
-
-// Main 3D canvas drag: identical in-place swipe look rotation as the bottom-right control!
 let canvasDragging = false;
 let canvasPointerId = null;
 let canvasLastX = 0;
