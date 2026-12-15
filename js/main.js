@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildCourtyardArchitecture } from './scene-architecture.js?v=8';
-import { buildWeddingDecor } from './scene-decor.js?v=8';
+import { buildCourtyardArchitecture } from './scene-architecture.js?v=15';
+import { buildWeddingDecor } from './scene-decor.js?v=15';
 
 // =========================================================
 // 1. STATION PRESETS (Camera Views)
@@ -51,10 +51,20 @@ camera.position.copy(STATIONS.entrance.camPos);
 
 const EYE_HEIGHT = 1.68;
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.rotateSpeed = 0.36; // gentle calm rotation speed
-controls.enablePan = false;  // prevent accidentally flying up/away
+controls.enableDamping = false; // 滑一下动一下，松手即停不漂移
+controls.enablePan = true;
+controls.screenSpacePanning = false; // 仅沿水平地面平移，不飞起
+controls.panSpeed = 0.98;
+controls.rotateSpeed = 0.43;
+controls.mouseButtons = {
+  LEFT: THREE.MOUSE.PAN,
+  MIDDLE: THREE.MOUSE.DOLLY,
+  RIGHT: THREE.MOUSE.ROTATE,
+};
+controls.touches = {
+  ONE: THREE.TOUCH.PAN,
+  TWO: THREE.TOUCH.DOLLY_ROTATE,
+};
 controls.minPolarAngle = Math.PI * 0.32;
 controls.maxPolarAngle = Math.PI * 0.62;
 controls.minDistance = 0.8;
@@ -206,30 +216,64 @@ setTimeout(() => {
 }, 260);
 
 // =========================================================
-// 4. AMBIENT PARTICLES: GOLDEN PETALS & IRIDESCENT BUBBLES
+// 4. AMBIENT PARTICLES: GOLDEN GINKGO LEAVES (银杏叶飘落) & IRIDESCENT BUBBLES
 // =========================================================
-const PETAL_COUNT = 75;
+function createGinkgoLeafGeometry() {
+  // Authentic photo-matched fan-shaped Ginkgo biloba leaf:
+  // long slender gently curved stem + ~116° straight-concave V-sides + wavy scalloped fan arc (no heart cleft!)
+  const s = new THREE.Shape();
+  // Curved slender petiole stem
+  s.moveTo(-0.014, -0.058);
+  s.quadraticCurveTo(-0.005, -0.028, 0.002, -0.002);
+  // Right slightly-concave fan edge
+  s.quadraticCurveTo(0.022, 0.014, 0.048, 0.032);
+  // Broad organic wavy fan outer arc (right corner -> gentle wave -> subtle center dip -> left corner)
+  s.bezierCurveTo(0.052, 0.044, 0.034, 0.056, 0.018, 0.054);
+  s.quadraticCurveTo(0.004, 0.050, -0.004, 0.052);
+  s.bezierCurveTo(-0.022, 0.058, -0.046, 0.048, -0.048, 0.034);
+  // Left slightly-concave fan edge back to stem
+  s.quadraticCurveTo(-0.022, 0.014, -0.003, -0.002);
+  s.quadraticCurveTo(-0.009, -0.028, -0.017, -0.058);
+  s.closePath();
+
+  const geo = new THREE.ShapeGeometry(s, 8);
+  // Subtle natural 3D cup curvature on the falling Ginkgo leaf
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = y > 0 ? (x * x) * 1.8 : 0;
+    pos.setZ(i, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const LEAF_COUNT = isMobile ? 55 : 85;
 const petalGroup = new THREE.Group();
 const petalData = [];
-const petalGeo = new THREE.CircleGeometry(0.036, 5);
-const petalColors = [0xf7c531, 0xf48422, 0xf7e066, 0xffe3b3];
+const ginkgoGeo = createGinkgoLeafGeometry();
+const ginkgoColors = [0xf7cf38, 0xeeb824, 0xfae16c, 0xe29b22, 0xf2c641];
 
-for (let i = 0; i < PETAL_COUNT; i++) {
-  const mat = new THREE.MeshBasicMaterial({
-    color: petalColors[i % petalColors.length],
+for (let i = 0; i < LEAF_COUNT; i++) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: ginkgoColors[i % ginkgoColors.length],
+    roughness: 0.55,
+    metalness: 0.05,
     side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.72,
   });
-  const m = new THREE.Mesh(petalGeo, mat);
-  m.position.set((Math.random() - 0.5) * 11, 0.5 + Math.random() * 5.5, (Math.random() - 0.5) * 11);
+  const m = new THREE.Mesh(ginkgoGeo, mat);
+  const scale = 0.85 + Math.random() * 0.7;
+  m.scale.setScalar(scale);
+  m.position.set((Math.random() - 0.5) * 11, 0.5 + Math.random() * 5.8, (Math.random() - 0.5) * 11);
   m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
   petalGroup.add(m);
   petalData.push({
     mesh: m,
-    speedY: 0.14 + Math.random() * 0.2,
-    driftX: (Math.random() - 0.5) * 0.22,
+    speedY: 0.16 + Math.random() * 0.22,
+    driftX: (Math.random() - 0.5) * 0.26,
     phase: Math.random() * Math.PI * 2,
+    spin: 0.7 + Math.random() * 0.9,
   });
 }
 scene.add(petalGroup);
@@ -382,39 +426,52 @@ function applyFreeWalk(dt) {
 }
 
 // =========================================================
-// 5B. CIRCULAR 2D LOOK CONTROL (右下角左右+上下缓速旋转视角，贴地不飞起)
+// 5B. CIRCULAR 2D LOOK CONTROL (右下角：滑一下动一下、停手即停，绝不吸住一直旋转)
 // =========================================================
 const rotDial = document.getElementById('rot-dial');
 const rotRing = document.getElementById('rot-ring');
 const rotKnob = document.getElementById('rot-knob');
 
-const lookVec = { x: 0, y: 0 }; // x: yaw [-1..1], y: pitch [-1..1]
 let rotDragging = false;
 let rotPointerId = null;
+let rotLastX = 0;
+let rotLastY = 0;
 
-function updateLookPadFromPoint(clientX, clientY) {
+function rotateCameraBySwipe(dx, dy) {
+  const offset = new THREE.Vector3().subVectors(controls.target, camera.position);
+  const dist = Math.max(1.5, offset.length());
+
+  // Gentle direct delta rotation: move mouse/finger -> view turns proportionally and stops immediately!
+  const yawDelta = -dx * 0.0045;
+  const pitchDelta = -dy * 0.0032;
+
+  const spherical = new THREE.Spherical().setFromVector3(offset);
+  spherical.theta += yawDelta;
+  spherical.phi = THREE.MathUtils.clamp(spherical.phi - pitchDelta, Math.PI * 0.33, Math.PI * 0.64);
+  spherical.radius = dist;
+
+  offset.setFromSpherical(spherical);
+  controls.target.copy(camera.position).add(offset);
+}
+
+function updateLookKnobVisual(clientX, clientY) {
   const rect = rotRing.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
-  const maxR = rect.width * 0.36;
-
-  let dx = clientX - cx;
-  let dy = clientY - cy;
-  const dist = Math.hypot(dx, dy);
-  if (dist > maxR) {
-    dx = (dx / dist) * maxR;
-    dy = (dy / dist) * maxR;
+  const maxR = rect.width * 0.34;
+  let ox = clientX - cx;
+  let oy = clientY - cy;
+  const d = Math.hypot(ox, oy);
+  if (d > maxR) {
+    ox = (ox / d) * maxR;
+    oy = (oy / d) * maxR;
   }
-  rotKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-  lookVec.x = dx / maxR;
-  lookVec.y = -dy / maxR; // up = tilt view upward (+1)
+  rotKnob.style.transform = `translate(${ox}px, ${oy}px)`;
 }
 
 function resetLookPad() {
   rotDragging = false;
   rotPointerId = null;
-  lookVec.x = 0;
-  lookVec.y = 0;
   rotKnob.style.transform = 'translate(0px, 0px)';
   rotDial.classList.remove('active');
 }
@@ -423,44 +480,30 @@ rotRing.addEventListener('pointerdown', (e) => {
   e.stopPropagation();
   rotDragging = true;
   rotPointerId = e.pointerId;
+  rotLastX = e.clientX;
+  rotLastY = e.clientY;
   rotRing.setPointerCapture(e.pointerId);
   rotDial.classList.add('active');
   isFlying = false;
   stopCeremonialTour();
-  updateLookPadFromPoint(e.clientX, e.clientY);
+  updateLookKnobVisual(e.clientX, e.clientY);
 });
 
 rotRing.addEventListener('pointermove', (e) => {
   if (!rotDragging || e.pointerId !== rotPointerId) return;
   e.stopPropagation();
-  updateLookPadFromPoint(e.clientX, e.clientY);
+  const dx = e.clientX - rotLastX;
+  const dy = e.clientY - rotLastY;
+  rotLastX = e.clientX;
+  rotLastY = e.clientY;
+  updateLookKnobVisual(e.clientX, e.clientY);
+  rotateCameraBySwipe(dx, dy);
 });
 
 rotRing.addEventListener('pointerup', (e) => {
   if (e.pointerId === rotPointerId) resetLookPad();
 });
 rotRing.addEventListener('pointercancel', resetLookPad);
-
-function applyGentleLook(dt) {
-  if (Math.hypot(lookVec.x, lookVec.y) < 0.04) return;
-
-  // Keep camera grounded in place while smoothly rotating look direction (left/right yaw + up/down pitch)
-  const offset = new THREE.Vector3().subVectors(controls.target, camera.position);
-  const dist = Math.max(1.5, offset.length());
-
-  // Gentle angular speeds: ~36 deg/sec horizontal, ~24 deg/sec vertical
-  const yawDelta = -lookVec.x * 0.62 * dt;
-  const pitchDelta = lookVec.y * 0.42 * dt;
-
-  const spherical = new THREE.Spherical().setFromVector3(offset);
-  spherical.theta += yawDelta;
-  // Clamp vertical tilt safely between looking down ~26° and looking up ~30° (never flips or flies!)
-  spherical.phi = THREE.MathUtils.clamp(spherical.phi - pitchDelta, Math.PI * 0.33, Math.PI * 0.64);
-  spherical.radius = dist;
-
-  offset.setFromSpherical(spherical);
-  controls.target.copy(camera.position).add(offset);
-}
 
 // =========================================================
 // 6. CAMERA FLIGHT & 3D PROJECTED HOTSPOT PINS
@@ -637,7 +680,6 @@ function animate() {
   const elapsed = clock.elapsedTime;
 
   applyFreeWalk(dt);
-  applyGentleLook(dt);
   updateCeremonialTour(dt);
 
   if (isFlying) {

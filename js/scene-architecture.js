@@ -156,86 +156,156 @@ export function buildCourtyardArchitecture(scene) {
     group.add(beam);
   }
 
-  // Helper: Sloped black-tile roof wing (heroDetail = true adds true 3D barrel tiles & wooden rafters!)
-  function addRoofWing({ x, y, z, width, depth, rotY = 0, pitch = 0.35, heroDetail = false }) {
-    const roofGroup = new THREE.Group();
-    roofGroup.position.set(x, y, z);
-    roofGroup.rotation.y = rotY;
+  // =========================================================
+  // TRUE MITERED 4-SIDED JIANGNAN COURTYARD ROOF (四坡合角天井屋面 + 正脊 + 四角戗脊)
+  // Eliminates overlapping rectangular planks and gaps — meets cleanly at all 4 corners!
+  // =========================================================
+  function buildMiteredCourtyardRoof() {
+    const roofGrp = new THREE.Group();
+    const ox = 8.78;   // outer perimeter half-width X
+    const ozN = -8.85; // outer North wall Z
+    const ozS = 11.68; // outer South wall Z
+    const ix = 4.45;   // inner skywell eave half-width X
+    const izN = -4.25; // inner North eave Z
+    const izS = 4.45;  // inner South eave Z
+    const yOuter = 4.82;
+    const yInner = 3.36;
 
-    const tileClone = roofTileTex.clone();
-    tileClone.needsUpdate = true;
-    tileClone.repeat.set(Math.max(2, Math.round(width * 0.9)), Math.max(2, Math.round(depth * 0.8)));
-    const wingRoofMat = new THREE.MeshStandardMaterial({
-      map: tileClone,
-      roughness: 0.72,
-      metalness: 0.07,
-    });
+    // Helper: create a clean trapezoidal roof slope quad with proper tile UVs & underside soffit
+    function addTrapezoidSlope(p0, p1, p2, p3, uScale, vScale) {
+      const geo = new THREE.BufferGeometry();
+      const verts = new Float32Array([
+        ...p0, ...p1, ...p2,
+        ...p0, ...p2, ...p3,
+      ]);
+      const uvs = new Float32Array([
+        0, 0,  uScale, 0,  uScale * 0.65, vScale,
+        0, 0,  uScale * 0.65, vScale,  uScale * 0.35, vScale,
+      ]);
+      geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.computeVertexNormals();
 
-    const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(width, 0.12, depth), wingRoofMat);
-    roofSlab.rotation.x = pitch;
-    roofSlab.castShadow = true;
-    roofSlab.receiveShadow = true;
-    roofGroup.add(roofSlab);
+      const tClone = roofTileTex.clone();
+      tClone.needsUpdate = true;
+      tClone.wrapS = tClone.wrapT = THREE.RepeatWrapping;
+      const mat = new THREE.MeshStandardMaterial({
+        map: tClone,
+        roughness: 0.72,
+        metalness: 0.07,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      roofGrp.add(mesh);
 
-    const eaveZ = (depth / 2) * Math.cos(pitch);
-    const eaveY = -(depth / 2) * Math.sin(pitch) - 0.05;
+      // Dark wooden underside ceiling soffit (offset -0.10m below tile roof)
+      const soffitGeo = geo.clone();
+      soffitGeo.translate(0, -0.10, 0);
+      const soffit = new THREE.Mesh(soffitGeo, woodMat);
+      roofGrp.add(soffit);
+    }
 
-    // Eave timber purlin & fascia (檐檩/飞椽板)
-    const eaveTrim = new THREE.Mesh(new RoundedBoxGeometry(width + 0.08, 0.11, 0.14, 2, 0.015), woodMat);
-    eaveTrim.position.set(0, eaveY - 0.01, eaveZ - 0.04);
-    roofGroup.add(eaveTrim);
+    // North Slope (outer NW -> outer NE -> inner NE -> inner NW)
+    addTrapezoidSlope(
+      [-ox, yOuter, ozN], [ox, yOuter, ozN],
+      [ ix, yInner, izN], [-ix, yInner, izN],
+      14, 3.5
+    );
+    // South Slope (outer SE -> outer SW -> inner SW -> inner SE)
+    addTrapezoidSlope(
+      [ ox, yOuter, ozS], [-ox, yOuter, ozS],
+      [-ix, yInner, izS], [ ix, yInner, izS],
+      14, 5.2
+    );
+    // West Slope (outer SW -> outer NW -> inner NW -> inner SW)
+    addTrapezoidSlope(
+      [-ox, yOuter, ozS], [-ox, yOuter, ozN],
+      [-ix, yInner, izN], [-ix, yInner, izS],
+      16, 3.4
+    );
+    // East Slope (outer NE -> outer SE -> inner SE -> inner NE)
+    addTrapezoidSlope(
+      [ ox, yOuter, ozN], [ ox, yOuter, ozS],
+      [ ix, yInner, izS], [ ix, yInner, izN],
+      16, 3.4
+    );
 
-    // Hero 3D clay barrel tile ribs (筒瓦) + circular carved Wa-Dang medallions (瓦当) + underside rafters (檐椽)
-    const tileCols = Math.floor(width * (heroDetail ? 4.8 : 3.8));
-    const capGeo = new THREE.CylinderGeometry(0.058, 0.058, 0.14, 12);
+    // Continuous Outer Perimeter Main Ridge Beams (四面正脊)
+    const ridges = [
+      { pos: [0, yOuter + 0.1, ozN], size: [ox * 2 + 0.3, 0.24, 0.26] },
+      { pos: [0, yOuter + 0.1, ozS], size: [ox * 2 + 0.3, 0.24, 0.26] },
+      { pos: [-ox, yOuter + 0.1, (ozN + ozS) / 2], size: [0.26, 0.24, ozS - ozN + 0.3] },
+      { pos: [ ox, yOuter + 0.1, (ozN + ozS) / 2], size: [0.26, 0.24, ozS - ozN + 0.3] },
+    ];
+    for (const r of ridges) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(...r.size), clayTileMat);
+      m.position.set(...r.pos);
+      m.castShadow = true;
+      roofGrp.add(m);
+    }
+
+    // 4 Diagonal Mitered Corner Hip Ridges (四角斜垂脊/戗脊) connecting outer corners to inner skywell corners
+    const cornerPairs = [
+      [[-ox, yOuter + 0.05, ozN], [-ix, yInner + 0.05, izN]],
+      [[ ox, yOuter + 0.05, ozN], [ ix, yInner + 0.05, izN]],
+      [[-ox, yOuter + 0.05, ozS], [-ix, yInner + 0.05, izS]],
+      [[ ox, yOuter + 0.05, ozS], [ ix, yInner + 0.05, izS]],
+    ];
+    const upY = new THREE.Vector3(0, 1, 0);
+    for (const [a, b] of cornerPairs) {
+      const va = new THREE.Vector3(...a);
+      const vb = new THREE.Vector3(...b);
+      const dir = new THREE.Vector3().subVectors(vb, va);
+      const len = dir.length();
+      const hip = new THREE.Mesh(new THREE.BoxGeometry(0.18, len, 0.16), clayTileMat);
+      hip.position.copy(va).addScaledVector(dir, 0.5);
+      hip.quaternion.setFromUnitVectors(upY, dir.normalize());
+      roofGrp.add(hip);
+    }
+
+    // Inner Courtyard Eave Trim + 3D Clay Wa-Dang Drip Caps around all 4 sides of the skywell (天井瓦当滴水沿)
+    const eaveEdges = [
+      { a: [-ix, yInner, izN], b: [ ix, yInner, izN], n: [0, 0,  1] }, // North
+      { a: [-ix, yInner, izS], b: [ ix, yInner, izS], n: [0, 0, -1] }, // South
+      { a: [-ix, yInner, izN], b: [-ix, yInner, izS], n: [ 1, 0, 0] }, // West
+      { a: [ ix, yInner, izN], b: [ ix, yInner, izS], n: [-1, 0, 0] }, // East
+    ];
+    const capGeo = new THREE.CylinderGeometry(0.056, 0.056, 0.14, 10);
     capGeo.rotateX(Math.PI / 2);
-    const instCaps = new THREE.InstancedMesh(capGeo, clayTileMat, tileCols);
-    instCaps.castShadow = true;
-    instCaps.receiveShadow = true;
 
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < tileCols; i++) {
-      const cx = -width / 2 + 0.12 + (i / (tileCols - 1)) * (width - 0.24);
-      dummy.position.set(cx, eaveY + 0.075, eaveZ + 0.05);
-      dummy.rotation.set(pitch * 0.4, 0, 0);
-      dummy.updateMatrix();
-      instCaps.setMatrixAt(i, dummy.matrix);
-    }
-    roofGroup.add(instCaps);
+    for (const edge of eaveEdges) {
+      const va = new THREE.Vector3(...edge.a);
+      const vb = new THREE.Vector3(...edge.b);
+      const len = va.distanceTo(vb);
+      const mid = va.clone().lerp(vb, 0.5);
+      const isHoriz = Math.abs(edge.n[2]) > 0.5;
 
-    if (heroDetail) {
-      // Full-slope 3D half-cylinder clay cover tiles (小青瓦立体瓦垄)
-      const ribGeo = new THREE.CylinderGeometry(0.052, 0.052, depth * 0.98, 8, 1, false, 0, Math.PI);
-      ribGeo.rotateX(Math.PI / 2 + pitch);
-      const instRibs = new THREE.InstancedMesh(ribGeo, clayTileMat, tileCols);
-      instRibs.castShadow = true;
-      instRibs.receiveShadow = true;
-      for (let i = 0; i < tileCols; i++) {
-        const cx = -width / 2 + 0.12 + (i / (tileCols - 1)) * (width - 0.24);
-        dummy.position.set(cx, 0.075, 0);
-        dummy.rotation.set(0, 0, 0);
+      const fascia = new THREE.Mesh(
+        new THREE.BoxGeometry(isHoriz ? len + 0.16 : 0.14, 0.12, isHoriz ? 0.14 : len + 0.16),
+        woodMat
+      );
+      fascia.position.set(mid.x, yInner - 0.06, mid.z);
+      roofGrp.add(fascia);
+
+      const count = Math.floor(len * 4.4);
+      const inst = new THREE.InstancedMesh(capGeo, clayTileMat, count);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < count; i++) {
+        const t = (i + 0.5) / count;
+        const pt = va.clone().lerp(vb, t);
+        dummy.position.set(pt.x + edge.n[0] * 0.04, yInner + 0.03, pt.z + edge.n[2] * 0.04);
+        dummy.rotation.set(0, isHoriz ? 0 : Math.PI / 2, 0);
         dummy.updateMatrix();
-        instRibs.setMatrixAt(i, dummy.matrix);
+        inst.setMatrixAt(i, dummy.matrix);
       }
-      roofGroup.add(instRibs);
-
-      // Exposed round wooden rafters under the overhanging eave (廊下露明檐椽)
-      const rafterCount = Math.floor(width * 3.4);
-      const rafterGeo = new THREE.CylinderGeometry(0.032, 0.032, depth * 0.92, 8);
-      rafterGeo.rotateX(Math.PI / 2 + pitch);
-      const instRafters = new THREE.InstancedMesh(rafterGeo, woodMat, rafterCount);
-      for (let i = 0; i < rafterCount; i++) {
-        const rx = -width / 2 + 0.18 + (i / (rafterCount - 1)) * (width - 0.36);
-        dummy.position.set(rx, -0.09, 0.04);
-        dummy.rotation.set(0, 0, 0);
-        dummy.updateMatrix();
-        instRafters.setMatrixAt(i, dummy.matrix);
-      }
-      roofGroup.add(instRafters);
+      roofGrp.add(inst);
     }
 
-    group.add(roofGroup);
+    group.add(roofGrp);
   }
+  buildMiteredCourtyardRoof();
 
   /**
    * Hero 3D Recessed Traditional Chinese Lattice Door Bay (真三维格扇门)
@@ -373,32 +443,51 @@ export function buildCourtyardArchitecture(scene) {
   add3DLatticeDoorRow(-4.85, 0.44, -8.35, 3, 0.78, 2.96);
   add3DLatticeDoorRow(4.85, 0.44, -8.35, 3, 0.78, 2.96);
 
-  // North Lower Eave Roof — HERO 3D clay tiles + wooden rafters!
-  addRoofWing({ x: 0, y: 4.18, z: -6.35, width: 17.2, depth: 4.5, rotY: 0, pitch: 0.34, heroDetail: true });
-
-  // Upper 2nd-story clerestory wall & upper roof (二层白墙黛瓦)
-  const upperWall = new THREE.Mesh(new THREE.BoxGeometry(14.5, 2.1, 0.3), plasterMat);
-  upperWall.position.set(0, 5.65, -7.85);
+  // Upper 2nd-story clerestory wall & traditional dual-slope upper roof (二层白墙黛瓦，精准还原效果图背景)
+  const upperWall = new THREE.Mesh(new THREE.BoxGeometry(15.2, 2.2, 0.32), plasterMat);
+  upperWall.position.set(0, 5.75, -7.85);
   group.add(upperWall);
 
-  for (const wx of [-3.4, 0, 3.4]) {
-    const winFrame = new THREE.Mesh(new RoundedBoxGeometry(1.72, 1.16, 0.18, 2, 0.015), latticeMat);
-    winFrame.position.set(wx, 5.55, -7.65);
+  for (const wx of [-4.2, -1.4, 1.4, 4.2]) {
+    const winFrame = new THREE.Mesh(new RoundedBoxGeometry(1.55, 1.2, 0.18, 2, 0.015), latticeMat);
+    winFrame.position.set(wx, 5.65, -7.65);
     group.add(winFrame);
   }
-  addRoofWing({ x: 0, y: 6.95, z: -7.55, width: 15.6, depth: 2.6, rotY: 0, pitch: 0.32, heroDetail: false });
+  const upperRoofSlope = new THREE.Mesh(
+    new THREE.BoxGeometry(15.8, 0.14, 2.8),
+    new THREE.MeshStandardMaterial({ map: roofTileTex, roughness: 0.72 })
+  );
+  upperRoofSlope.position.set(0, 7.12, -7.45);
+  upperRoofSlope.rotation.x = 0.32;
+  group.add(upperRoofSlope);
 
-  // Beveled Stone Bench on NW side (左侧青石案台)
-  const nwBench = new THREE.Mesh(new RoundedBoxGeometry(2.2, 0.13, 0.66, 3, 0.02), stepStoneMat);
-  nwBench.position.set(-3.7, 0.88, -4.65);
-  nwBench.castShadow = true;
-  nwBench.receiveShadow = true;
-  group.add(nwBench);
-  for (const lx of [-4.45, -2.95]) {
-    const leg = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.46, 0.52, 2, 0.015), stepStoneMat);
-    leg.position.set(lx, 0.62, -4.65);
-    leg.castShadow = true;
-    group.add(leg);
+  // 3 Small Warm Red Palace Lanterns hanging neatly under the North corridor eaves (效果图北廊三盏小红灯笼)
+  const smallLanternMat = new THREE.MeshStandardMaterial({
+    color: 0xd42c1c,
+    emissive: 0xaa220e,
+    emissiveIntensity: 0.95,
+    roughness: 0.5,
+  });
+  for (const lx of [-3.55, 0.0, 3.55]) {
+    const sl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), smallLanternMat);
+    sl.scale.set(1, 1.18, 1);
+    sl.position.set(lx, 3.12, -5.05);
+    group.add(sl);
+  }
+
+  // Symmetrical Beveled Stone Benches on NW & NE porch sides (效果图左右两侧对称青石案)
+  for (const bx of [-3.7, 3.7]) {
+    const bench = new THREE.Mesh(new RoundedBoxGeometry(2.0, 0.13, 0.64, 2, 0.02), stepStoneMat);
+    bench.position.set(bx, 0.88, -4.65);
+    bench.castShadow = true;
+    bench.receiveShadow = true;
+    group.add(bench);
+    for (const off of [-0.72, 0.72]) {
+      const leg = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.46, 0.5, 2, 0.015), stepStoneMat);
+      leg.position.set(bx + off, 0.62, -4.65);
+      leg.castShadow = true;
+      group.add(leg);
+    }
   }
 
   // =========================================================
@@ -433,8 +522,6 @@ export function buildCourtyardArchitecture(scene) {
   const westDoors = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.95, 7.2), latticeMat);
   westDoors.position.set(-8.32, 1.82, -0.4);
   group.add(westDoors);
-
-  addRoofWing({ x: -6.45, y: 4.15, z: 0, width: 14.2, depth: 4.4, rotY: Math.PI / 2, pitch: 0.35 });
 
   // =========================================================
   // 4. EAST CORRIDOR (东侧廊道 · 团扇茶歇区)
@@ -494,8 +581,6 @@ export function buildCourtyardArchitecture(scene) {
     group.add(bush);
   }
 
-  addRoofWing({ x: 6.45, y: 4.15, z: 0, width: 14.2, depth: 4.4, rotY: -Math.PI / 2, pitch: 0.35 });
-
   // =========================================================
   // 5. SOUTH ENTRANCE PAVILION (加深版南侧入场穿堂过厅 + 東山書院大门)
   // Deepened from Z=5.1 to Z=11.45 (6.35m depth) to accommodate wedding guest Chiavari chair seating!
@@ -542,7 +627,6 @@ export function buildCourtyardArchitecture(scene) {
 
   // Main gate timber lintel (stands cleanly proud of wall at Z=11.46, depth=0.34 -> zero flicker!)
   addBeam(0, 3.3, 11.46, 6.4, 0.32, 0.34);
-  addRoofWing({ x: 0, y: 4.22, z: 8.15, width: 17.2, depth: 7.1, rotY: Math.PI, pitch: 0.28 });
 
   // Signature Entrance Plaques: 墨池 Tea house + 東山書院 (mounted cleanly on outer left wall)
   const dongshanTex = createDongshanPlaqueTexture();

@@ -1,13 +1,15 @@
 import bpy
 import bmesh
 import math
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Euler
 
 # ==============================================================================
-# Dongshan Academy (东山书院) - North Main Ceremony Stage Hero GLB Builder v2
-# Upgraded: Monumental sweeping calligraphic 11-13 strand woven bamboo ribbons
-# with 3D ribbon twist, dense woven rattan cross-bindings, tapered tips,
-# sculpted yellow silk-crepe aisle, beveled gold clouds, clay tiles & uplights.
+# Dongshan Academy (东山书院) - Exact Reference-Matched Bamboo & Stage Hero GLB
+# Strictly matches the 3 official wedding renders:
+#   1. Main Stage: Monumental vertical S-curve bamboo ribbon soaring above eave,
+#      Left sweeping C-arch, Right low curling hook, 5 textured gold cloud plaques
+#   2. West Sachet Rack: Graceful vertical S-ribbon sweeping down left upright
+#   3. East Fan Wall Columns: Delicate curling bamboo loops wrapping side pillars
 # ==============================================================================
 
 OUT_GLB = "/Users/xmt/.gemini/antigravity/scratch/wedding-courtyard-3d/assets/models/main_stage_hero.glb"
@@ -43,7 +45,7 @@ def make_pbr_mat(name, base_color, roughness=0.6, metallic=0.0, coat=0.0, sheen=
         bsdf.inputs["Sheen Weight"].default_value = sheen
     return mat
 
-def add_bevel(obj, width=0.012, segments=3):
+def add_bevel(obj, width=0.012, segments=2):
     mod = obj.modifiers.new(name="Bevel", type='BEVEL')
     mod.width = width
     mod.segments = segments
@@ -59,7 +61,7 @@ def smoothstep(t):
 # 1. Sculpted Draped Yellow Silk-Crepe Aisle Runner (明黄丝绉褶皱地布)
 # ------------------------------------------------------------------------------
 def build_yellow_aisle(col, mat):
-    nx, nz = 68, 150
+    nx, nz = 56, 120
     width = 2.68
     length = 9.4
     z_center = -0.85
@@ -93,7 +95,7 @@ def build_yellow_aisle(col, mat):
             s2 = max(0.0, math.cos(x_base * 7.5 - z_local * 2.6) * 0.5 + 0.5)
             s3 = max(0.0, math.sin(z_local * 12.5 - x_base * 4.4) * 0.5 + 0.5)
             edge_soft = max(0.15, math.cos((x_base / 1.4) * math.pi * 0.48))
-            y = base_y + (pow(s1, 1.7) * 0.068 + pow(s2, 1.9) * 0.036 + s3 * 0.012) * edge_soft
+            y = base_y + (pow(s1, 1.7) * 0.064 + pow(s2, 1.9) * 0.032 + s3 * 0.01) * edge_soft
 
             x_wiggle = x_base * (0.86 + 0.13 * math.sin(z_local * 1.4 + 0.5) + 0.04 * math.cos(z_local * 3.2))
             v = bm.verts.new(to_bl(x_wiggle, y, z_world))
@@ -131,20 +133,19 @@ def build_yellow_aisle(col, mat):
     return obj
 
 # ------------------------------------------------------------------------------
-# 2. Monumental Calligraphic 3D Woven Bamboo Ribbons (大气飘逸书法感竹编)
+# 2. Exact Sculptural Bamboo Ribbon Builder (严格复刻效果图 S 形与环抱大弧)
 # ------------------------------------------------------------------------------
-def create_slat_profile():
+def create_slat_profile(half_w=0.013, half_t=0.0032):
     curve_data = bpy.data.curves.new("BambooSlatProfile", type='CURVE')
     curve_data.dimensions = '2D'
     spline = curve_data.splines.new('POLY')
-    # Sleek thin split-bamboo slat (2.8cm wide x 0.65cm thick)
     pts = [
-        (-0.014, -0.0032, 0, 1),
-        ( 0.014, -0.0032, 0, 1),
-        ( 0.016,  0.0000, 0, 1),
-        ( 0.014,  0.0032, 0, 1),
-        (-0.014,  0.0032, 0, 1),
-        (-0.016,  0.0000, 0, 1),
+        (-half_w, -half_t, 0, 1),
+        ( half_w, -half_t, 0, 1),
+        ( half_w * 1.12, 0.0, 0, 1),
+        ( half_w,  half_t, 0, 1),
+        (-half_w,  half_t, 0, 1),
+        (-half_w * 1.12, 0.0, 0, 1),
     ]
     spline.points.add(len(pts) - 1)
     for i, p in enumerate(pts):
@@ -169,7 +170,7 @@ def catmull_rom(pts, t):
         + (-p0 + 3 * p1 - 3 * p2 + p3) * u3
     )
 
-def build_calligraphic_bamboo_ribbon(
+def build_bamboo_sculpture(
     name,
     control_pts_three,
     width,
@@ -180,34 +181,30 @@ def build_calligraphic_bamboo_ribbon(
     mat,
     tie_mat,
     slat_profile,
-    tie_count=10,
+    tie_count=8,
+    ref_normal=(0, 1, 0),
 ):
     pts = [to_bl(*p) for p in control_pts_three]
-    up_ref = Vector((0, -0.25, 1.0)).normalized()
-    # Smooth 3D curves (balanced resolution for crisp silhouettes & fast WebGL FPS)
+    ref_v = Vector(ref_normal).normalized()
     samples = 28
 
     def frame_at(t):
         p = catmull_rom(pts, t)
-        p_next = catmull_rom(pts, min(1.0, t + 0.008))
+        p_next = catmull_rom(pts, min(1.0, t + 0.01))
         tan = (p_next - p)
-        if tan.length < 1e-5:
-            tan = Vector((1, 0, 0))
-        else:
-            tan.normalize()
-        base_side = tan.cross(up_ref)
-        if base_side.length < 0.05:
-            base_side = tan.cross(Vector((0, 1, 0)))
+        tan = Vector((1, 0, 0)) if tan.length < 1e-5 else tan.normalized()
+        base_side = tan.cross(ref_v)
+        if base_side.length < 0.08:
+            base_side = tan.cross(Vector((0, 0, 1)))
         base_side.normalize()
         base_binorm = base_side.cross(tan).normalized()
 
-        # Dynamic 3D calligraphic ribbon twist (makes the ribbon flow & turn in space!)
-        ang = twist_phase + math.sin(t * math.pi * twist_turns) * 0.95
+        ang = twist_phase + math.sin(t * math.pi * twist_turns) * 0.72
         ca, sa = math.cos(ang), math.sin(ang)
         side = base_side * ca + base_binorm * sa
         binorm = -base_side * sa + base_binorm * ca
-        # Graceful flare: broader in sweeping belly, gently fanned at tips
-        local_w = width * (0.62 + 0.48 * math.sin(t * math.pi) + 0.12 * math.cos(t * math.pi * 2.0))
+        # Taper gracefully at both tips, fullest in sweeping belly
+        local_w = width * (0.45 + 0.62 * math.sin(t * math.pi))
         return p, tan, side, binorm, local_w
 
     for s in range(strands):
@@ -224,8 +221,7 @@ def build_calligraphic_bamboo_ribbon(
         for i in range(samples + 1):
             t = i / samples
             p, tan, side, binorm, local_w = frame_at(t)
-            # Subtle organic woven undulation between adjacent bamboo strips
-            wave = math.sin(t * math.pi * 6.0 + s * 0.9) * 0.014
+            wave = math.sin(t * math.pi * 5.0 + s * 0.85) * 0.012
             pos = p + side * (frac * local_w) + binorm * wave
             spline.points[i].co = (pos.x, pos.y, pos.z, 1.0)
         spline.use_endpoint_u = True
@@ -234,14 +230,12 @@ def build_calligraphic_bamboo_ribbon(
         col.objects.link(obj)
         obj.data.materials.append(mat)
 
-    # Dense delicate woven rattan cross-bars & binding bands for close-up craft detail
     for idx in range(tie_count):
-        t = 0.07 + (idx / max(1, tie_count - 1)) * 0.86
+        t = 0.1 + (idx / max(1, tie_count - 1)) * 0.8
         p, tan, side, binorm, local_w = frame_at(t)
-
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1.0)
-        bmesh.ops.scale(bm, vec=(local_w * 1.02, 0.022, 0.018), verts=bm.verts)
+        bmesh.ops.scale(bm, vec=(local_w * 1.02, 0.02, 0.016), verts=bm.verts)
         mesh = bpy.data.meshes.new(f"{name}_tie{idx}")
         bm.to_mesh(mesh)
         bm.free()
@@ -250,44 +244,104 @@ def build_calligraphic_bamboo_ribbon(
         rot_mat = Matrix((side, binorm, tan)).transposed().to_4x4()
         tie.matrix_world = Matrix.Translation(p) @ rot_mat
         tie.data.materials.append(tie_mat)
-        add_bevel(tie, width=0.004, segments=2)
 
 # ------------------------------------------------------------------------------
-# 3. Beveled 3D Brushed Gold Cloud Plaques (倒角立体拉丝金云片)
+# 3. Authentic Fan-Shaped Ginkgo Biloba Leaf Sculptures (按实拍图重做：120° 扇形叶面 + 细长微弯叶柄 + 放射细叶脉 + 微卷弧度)
 # ------------------------------------------------------------------------------
-def build_gold_cloud(name, loc_three, scale, rot_y, col, mat):
-    curve_data = bpy.data.curves.new(name, type='CURVE')
-    curve_data.dimensions = '2D'
-    curve_data.fill_mode = 'BOTH'
-    curve_data.extrude = 0.009
-    curve_data.bevel_depth = 0.008
-    curve_data.bevel_resolution = 4
+def build_gold_ginkgo_leaf(name, loc_three, scale, rot_euler_deg, col, mat):
+    # Build true 3D curved fan-blade mesh directly with bmesh (straight-concave V sides,
+    # ~120° fan arc, subtle organic wavy scalloped outer edge, gentle 3D wave cup, NO heart cleft!)
+    bm = bmesh.new()
+    radial_segs = 10
+    arc_segs = 28
+    half_angle = math.radians(58.0)  # ~116° classic Ginkgo fan spread
+    blade_r = 0.78
 
-    spline = curve_data.splines.new('BEZIER')
-    pts = [
-        ((-0.58, 0.02, 0), (-0.65, -0.25, 0), (-0.52, 0.34, 0)),
-        (( 0.02, 0.54, 0), (-0.28,  0.60, 0), ( 0.30, 0.56, 0)),
-        (( 0.62, 0.16, 0), ( 0.66,  0.42, 0), ( 0.65,-0.12, 0)),
-        (( 0.12,-0.38, 0), ( 0.44, -0.35, 0), (-0.22,-0.46, 0)),
+    grid = []
+    for ir in range(radial_segs + 1):
+        tr = ir / radial_segs  # 0 at stem junction -> 1 at outer fan rim
+        row = []
+        for ia in range(arc_segs + 1):
+            u = (ia / arc_segs) * 2.0 - 1.0  # -1 (left edge) .. +1 (right edge)
+            ang = u * half_angle
+
+            # Outer edge organic shallow wavy scallops + very subtle central dip (NOT a heart!)
+            rim_wave = (
+                1.0
+                + 0.032 * math.sin(u * math.pi * 3.5 + 0.4)
+                + 0.018 * math.cos(u * math.pi * 6.0)
+                - 0.042 * math.exp(-((u - 0.05) / 0.14) ** 2)  # very gentle natural central wave
+            )
+            # Rounded outer corner tips so the two fan corners look organic like the photo
+            corner_round = 1.0 - 0.06 * pow(abs(u), 5.0)
+            # Slightly concave V-sides near base transitioning cleanly into the fan
+            r = (0.025 + tr * blade_r) * (1.0 - (1.0 - tr) * 0.0 + tr * (rim_wave * corner_round - 1.0))
+            if ir == 0:
+                r = 0.018
+
+            # Slight concave curve along the two straight V-edges
+            edge_pinch = 1.0 - 0.11 * math.sin(tr * math.pi) * (u * u)
+            x = math.sin(ang) * r * edge_pinch
+            y = math.cos(ang) * r
+
+            # Gentle organic 3D surface cup + subtle radial vein fluting
+            z = (
+                0.045 * (u * u) * tr
+                + 0.012 * math.sin(u * math.pi * 3.0) * tr * tr
+                + 0.0045 * math.cos(u * math.pi * 16.0) * tr
+            )
+            row.append(bm.verts.new((x, y, z)))
+        grid.append(row)
+
+    for ir in range(radial_segs):
+        for ia in range(arc_segs):
+            f = bm.faces.new((grid[ir][ia], grid[ir][ia + 1], grid[ir + 1][ia + 1], grid[ir + 1][ia]))
+            f.smooth = True
+
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+
+    leaf_obj = bpy.data.objects.new(name, mesh)
+    col.objects.link(leaf_obj)
+
+    rx, ry, rz = [math.radians(a) for a in rot_euler_deg]
+    rot_m = Euler((math.pi / 2 + rx, rz, ry), 'XYZ').to_matrix().to_4x4()
+    trans_m = Matrix.Translation(to_bl(*loc_three))
+    scale_m = Matrix.Diagonal((scale, scale, scale, 1.0))
+    leaf_obj.matrix_world = trans_m @ rot_m @ scale_m
+    leaf_obj.data.materials.append(mat)
+
+    sol = leaf_obj.modifiers.new("Solidify", 'SOLIDIFY')
+    sol.thickness = 0.016
+    sol.offset = 0.0
+    set_smooth(leaf_obj)
+
+    # Shorter, thicker sculptural Ginkgo petiole stem (短而粗壮的雕塑感银杏叶柄)
+    stem_curve = bpy.data.curves.new(f"{name}_Stem", type='CURVE')
+    stem_curve.dimensions = '3D'
+    stem_curve.bevel_depth = 0.022
+    stem_curve.bevel_resolution = 5
+    stem_curve.use_fill_caps = True
+    sp = stem_curve.splines.new('NURBS')
+    stem_pts = [
+        ( 0.00,  0.04,  0.00, 1.0),
+        (-0.015,-0.07, -0.006, 1.0),
+        (-0.04, -0.16, -0.01, 1.0),
+        (-0.07, -0.24, -0.01, 1.0),
     ]
-    spline.bezier_points.add(len(pts) - 1)
-    for i, (co, hl, hr) in enumerate(pts):
-        bp = spline.bezier_points[i]
-        bp.co = co
-        bp.handle_left = hl
-        bp.handle_right = hr
-    spline.use_cyclic_u = True
-
-    obj = bpy.data.objects.new(name, curve_data)
-    col.objects.link(obj)
-    obj.location = to_bl(*loc_three)
-    obj.rotation_euler = (math.pi / 2, 0, rot_y)
-    obj.scale = (scale, scale, scale)
-    obj.data.materials.append(mat)
-    return obj
+    sp.points.add(len(stem_pts) - 1)
+    for i, pt in enumerate(stem_pts):
+        sp.points[i].co = pt
+    sp.use_endpoint_u = True
+    stem_obj = bpy.data.objects.new(f"{name}_Stem", stem_curve)
+    col.objects.link(stem_obj)
+    stem_obj.matrix_world = leaf_obj.matrix_world
+    stem_obj.data.materials.append(mat)
+    return leaf_obj
 
 # ------------------------------------------------------------------------------
-# 4. Architectural North Stage Props: Curved Clay Tiles, River Pebbles, Uplights
+# 4. Aisle Clay Tiles, Smooth River Pebbles & Brass-Bezel Uplights
 # ------------------------------------------------------------------------------
 def build_aisle_props(col, clay_mat, pebble_mat, metal_mat, brass_mat):
     aisle_points = [
@@ -298,24 +352,19 @@ def build_aisle_props(col, clay_mat, pebble_mat, metal_mat, brass_mat):
         (-1.72,  1.85),
         ( 1.75,  1.75),
     ]
-
     for idx, (ax, az) in enumerate(aisle_points):
         tx = ax * 0.82
         tz = az + 0.36
-
         for t in range(3):
             bm = bmesh.new()
-            segs = 14
+            segs = 10
             r = 0.145
             length = 0.32
-            verts_top = []
-            verts_bot = []
+            verts_top, verts_bot = [], []
             for s in range(segs + 1):
                 a = 0.2 + (s / segs) * (math.pi - 0.4)
-                x = math.cos(a) * r
-                z = math.sin(a) * r
-                verts_top.append(bm.verts.new((x, -length / 2, z)))
-                verts_bot.append(bm.verts.new((x,  length / 2, z)))
+                verts_top.append(bm.verts.new((math.cos(a) * r, -length / 2, math.sin(a) * r)))
+                verts_bot.append(bm.verts.new((math.cos(a) * r,  length / 2, math.sin(a) * r)))
             for s in range(segs):
                 f = bm.faces.new((verts_top[s], verts_top[s + 1], verts_bot[s + 1], verts_bot[s]))
                 f.smooth = True
@@ -329,13 +378,12 @@ def build_aisle_props(col, clay_mat, pebble_mat, metal_mat, brass_mat):
             obj.data.materials.append(clay_mat)
             sol = obj.modifiers.new("Solidify", 'SOLIDIFY')
             sol.thickness = 0.018
-            add_bevel(obj, width=0.004, segments=2)
 
-        for p in range(12):
+        for p in range(10):
             ang = p * 2.39996 + idx
-            dist = 0.09 + (p / 12.0) * 0.25
+            dist = 0.09 + (p / 10.0) * 0.24
             bm = bmesh.new()
-            bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.042)
+            bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.042)
             mesh = bpy.data.meshes.new(f"Pebble_{idx}_{p}")
             bm.to_mesh(mesh)
             bm.free()
@@ -349,7 +397,7 @@ def build_aisle_props(col, clay_mat, pebble_mat, metal_mat, brass_mat):
 
         lx, lz = ax * 0.86, az - 0.24
         bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=20, radius1=0.068, radius2=0.056, depth=0.11)
+        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=16, radius1=0.068, radius2=0.056, depth=0.11)
         mesh = bpy.data.meshes.new(f"UplightBody_{idx}")
         bm.to_mesh(mesh)
         bm.free()
@@ -357,11 +405,10 @@ def build_aisle_props(col, clay_mat, pebble_mat, metal_mat, brass_mat):
         col.objects.link(body)
         body.location = to_bl(lx, 0.055, lz)
         body.data.materials.append(metal_mat)
-        add_bevel(body, width=0.006, segments=2)
         set_smooth(body)
 
         bpy.ops.mesh.primitive_torus_add(
-            major_radius=0.054, minor_radius=0.008, major_segments=24, minor_segments=10,
+            major_radius=0.054, minor_radius=0.008, major_segments=18, minor_segments=8,
             location=to_bl(lx, 0.112, lz)
         )
         bezel = bpy.context.active_object
@@ -384,90 +431,129 @@ def main():
 
     build_yellow_aisle(col, mat_yellow_cloth)
 
-    # 2. MONUMENTAL SWEEPING CALLIGRAPHIC BAMBOO RIBBONS (6 layers, 11-13 slats, twisting in 3D!)
-    slat_profile = create_slat_profile()
+    slat_main = create_slat_profile(0.013, 0.0032)
+    slat_fine = create_slat_profile(0.008, 0.0022)
 
-    # Hero Arch #1: Soars high above the roof eave (y=4.55!), loops gracefully down-right across the entire hall
-    build_calligraphic_bamboo_ribbon(
-        "BambooRibbon_HeroArch",
+    # =========================================================================
+    # RENDER 1: EXACT MAIN STAGE VERTICAL "S" BAMBOO SCULPTURE + LEFT C-ARCH + RIGHT HOOK
+    # =========================================================================
+    # 1A. Monumental Vertical S-Curve Ribbon (顶部高拱左绕 -> 斜落中庭 -> 右侧饱满大 C 腹 -> 收尾下方)
+    build_bamboo_sculpture(
+        "Bamboo_Render1_HeroS",
         [
-            [2.45, 3.92, -4.45],
-            [0.75, 4.52, -4.18],
-            [-1.15, 4.22, -4.32],
-            [-1.35, 3.25, -4.62],
-            [0.35, 2.52, -5.05],
-            [2.15, 2.38, -4.92],
-            [3.85, 1.92, -4.65],
-            [4.65, 1.45, -4.95],
+            [ 1.65, 3.65, -4.25],  # Far-right roof eave tail
+            [ 0.45, 4.45, -4.32],  # High above roof eave
+            [-0.78, 4.78, -4.38],  # Grand upper-left peak loop
+            [-1.12, 3.92, -4.52],  # Descending left of center
+            [-0.45, 2.95, -4.78],  # Diagonal sweep across upper doorway
+            [ 1.05, 2.52, -4.88],  # Swinging wide right
+            [ 1.72, 1.92, -4.82],  # Full bold right C-belly
+            [ 1.25, 1.18, -4.72],  # Curling inward
+            [ 0.15, 0.98, -4.78],  # Returning gracefully to center-lower
         ],
-        width=0.84, strands=13, twist_turns=1.4, twist_phase=0.25,
-        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_profile, tie_count=12,
+        width=0.62, strands=11, twist_turns=1.6, twist_phase=0.2,
+        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_main, tie_count=10,
     )
 
-    # Hero Counter-Arch #2: Graceful secondary ribbon intertwining & flaring wide to the far-right pillar
-    build_calligraphic_bamboo_ribbon(
-        "BambooRibbon_CounterArch",
+    # 1B. Inner Parallel S-Ribbon Echo (双层叠绕，增强立体厚重感)
+    build_bamboo_sculpture(
+        "Bamboo_Render1_InnerS",
         [
-            [1.65, 4.18, -4.38],
-            [-0.45, 4.02, -4.48],
-            [-0.78, 3.12, -4.78],
-            [0.85, 2.18, -5.22],
-            [2.65, 1.88, -5.05],
-            [4.15, 1.52, -4.78],
+            [ 0.85, 4.18, -4.42],
+            [-0.42, 4.52, -4.48],
+            [-0.75, 3.55, -4.68],
+            [ 0.25, 2.52, -4.96],
+            [ 1.38, 1.88, -4.92],
+            [ 0.65, 1.12, -4.85],
+            [-0.25, 1.02, -4.82],
         ],
-        width=0.68, strands=11, twist_turns=1.6, twist_phase=-0.35,
-        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_profile, tie_count=10,
+        width=0.46, strands=9, twist_turns=1.4, twist_phase=-0.25,
+        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_main, tie_count=8,
     )
 
-    # Left Grand S-Wave #3: Sweeps broadly from far-left stage up & behind the floating centerpiece
-    build_calligraphic_bamboo_ribbon(
-        "BambooRibbon_LeftGrand",
+    # 1C. Left Grand Embracing C-Arch (左侧从花堆盘旋而上再向中庭收拢的大弧)
+    build_bamboo_sculpture(
+        "Bamboo_Render1_LeftArch",
         [
-            [-4.15, 1.35, -4.58],
-            [-3.35, 2.28, -4.78],
-            [-1.95, 2.55, -5.02],
-            [-0.45, 2.18, -5.24],
-            [1.15, 1.88, -5.45],
-            [2.55, 1.62, -5.32],
+            [-2.35, 0.72, -4.62],
+            [-2.85, 1.48, -4.68],
+            [-2.48, 2.28, -4.78],
+            [-1.35, 2.38, -4.88],
+            [-0.42, 1.88, -4.95],
+            [ 0.32, 1.25, -4.92],
         ],
-        width=0.72, strands=11, twist_turns=1.3, twist_phase=0.45,
-        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_profile, tie_count=10,
+        width=0.58, strands=10, twist_turns=1.2, twist_phase=0.35,
+        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_main, tie_count=8,
     )
 
-    # Left Lower Flowing Ribbon #4: Soft echoing wave below the main left S-curve
-    build_calligraphic_bamboo_ribbon(
-        "BambooRibbon_LeftEcho",
+    # 1D. Right Lower Curling Hook (右下角灵动小弯钩，精准还原效果图右侧尾弧)
+    build_bamboo_sculpture(
+        "Bamboo_Render1_RightHook",
         [
-            [-3.75, 1.05, -4.62],
-            [-2.55, 1.85, -4.92],
-            [-1.05, 1.78, -5.18],
-            [0.65, 1.52, -5.42],
+            [ 1.25, 0.88, -4.68],
+            [ 1.95, 1.42, -4.65],
+            [ 2.62, 1.35, -4.62],
+            [ 2.82, 0.82, -4.58],
+            [ 2.48, 0.52, -4.58],
         ],
-        width=0.48, strands=9, twist_turns=1.2, twist_phase=-0.2,
-        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_profile, tie_count=8,
+        width=0.32, strands=7, twist_turns=0.9, twist_phase=0.1,
+        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_main, tie_count=5,
     )
 
-    # Right Upper Whisper Ribbon #5: Light airy high arc framing the upper-right roof eave
-    build_calligraphic_bamboo_ribbon(
-        "BambooRibbon_RightCrest",
+    # 5 Sculptural Gold Ginkgo Biloba Leaf Plaques strictly matching Render 1 positions & tilts
+    build_gold_ginkgo_leaf("GoldGinkgo_RoofCrown", ( 0.32, 3.85, -4.22), 0.72, ( 6,  10, -24), col, mat_gold)
+    build_gold_ginkgo_leaf("GoldGinkgo_CenterL",   (-1.18, 1.88, -4.72), 0.76, ( 5,  16,  18), col, mat_gold)
+    build_gold_ginkgo_leaf("GoldGinkgo_CenterMid", (-0.34, 1.58, -4.76), 0.64, (-4, -14, -32), col, mat_gold)
+    build_gold_ginkgo_leaf("GoldGinkgo_FarLeft",   (-2.82, 1.32, -4.58), 0.66, ( 8,  22,  28), col, mat_gold)
+    build_gold_ginkgo_leaf("GoldGinkgo_FarRight",  ( 1.92, 1.08, -4.62), 0.62, ( 4, -18, -22), col, mat_gold)
+
+    # =========================================================================
+    # RENDER 2: WEST SACHET RACK GRACEFUL VERTICAL S-RIBBON (制香囊竹架左侧 S 丝带)
+    # =========================================================================
+    build_bamboo_sculpture(
+        "Bamboo_Render2_SachetS",
         [
-            [0.25, 3.85, -4.42],
-            [1.65, 3.22, -4.78],
-            [3.15, 2.75, -4.85],
-            [4.45, 2.28, -4.72],
+            [-6.52, 2.48,  0.32],
+            [-6.35, 1.88,  0.12],
+            [-6.58, 1.18,  0.48],
+            [-6.42, 0.62,  0.18],
         ],
-        width=0.44, strands=8, twist_turns=1.1, twist_phase=0.5,
-        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_profile, tie_count=7,
+        width=0.22, strands=6, twist_turns=1.4, twist_phase=0.3,
+        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_fine, tie_count=4,
+        ref_normal=(1, 0, 0),
     )
 
-    # 3. Beveled Gold Cloud Plaques
-    build_gold_cloud("GoldCloud_Top", (0.18, 3.82, -4.32), 0.62, 0.14, col, mat_gold)
-    build_gold_cloud("GoldCloud_CenterL", (-1.38, 2.28, -4.88), 0.52, 0.22, col, mat_gold)
-    build_gold_cloud("GoldCloud_CenterR", (-0.36, 2.22, -4.94), 0.42, -0.18, col, mat_gold)
-    build_gold_cloud("GoldCloud_Right", (1.82, 1.58, -4.92), 0.48, -0.24, col, mat_gold)
-    build_gold_cloud("GoldCloud_Left", (-3.05, 1.72, -4.58), 0.50, 0.28, col, mat_gold)
+    # =========================================================================
+    # RENDER 3: EAST FAN WALL COLUMN CURLING BAMBOO LOOPS (团扇区廊柱轻盈环绕竹编)
+    # =========================================================================
+    # Left column loop around X=5.25, Z=-2.4
+    build_bamboo_sculpture(
+        "Bamboo_Render3_ColLoopL",
+        [
+            [5.02, 2.35, -2.55],
+            [5.52, 1.92, -2.22],
+            [4.98, 1.38, -2.18],
+            [5.38, 0.85, -2.58],
+        ],
+        width=0.16, strands=5, twist_turns=1.2, twist_phase=0.2,
+        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_fine, tie_count=3,
+        ref_normal=(1, 0, 0),
+    )
+    # Right column loop around X=5.25, Z=1.4
+    build_bamboo_sculpture(
+        "Bamboo_Render3_ColLoopR",
+        [
+            [5.48, 2.45,  1.22],
+            [4.96, 1.95,  1.58],
+            [5.45, 1.35,  1.62],
+            [5.05, 0.88,  1.18],
+        ],
+        width=0.16, strands=5, twist_turns=1.2, twist_phase=-0.2,
+        col=col, mat=mat_bamboo, tie_mat=mat_rattan_tie, slat_profile=slat_fine, tie_count=3,
+        ref_normal=(1, 0, 0),
+    )
 
-    # 4. Aisle Clay Tiles, River Pebbles & Brass-Bezel Uplights
+    # Aisle Clay Tiles, River Pebbles & Uplights
     build_aisle_props(col, mat_clay, mat_pebble, mat_metal, mat_brass)
 
     bpy.ops.object.select_all(action='SELECT')
@@ -486,7 +572,7 @@ def main():
         export_draco_mesh_compression_enable=True,
         export_draco_mesh_compression_level=6,
     )
-    print("EXPORTED UPGRADED MAIN STAGE GLB:", OUT_GLB)
+    print("EXPORTED RENDER-MATCHED HERO GLB:", OUT_GLB)
 
 if __name__ == "__main__":
     main()

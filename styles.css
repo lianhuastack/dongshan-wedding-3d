@@ -131,39 +131,62 @@ html, body {
   pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
+  gap: 13px;
+  padding: 11px 18px;
   background: var(--ink-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
 }
 
 .seal-badge {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 7px;
-  background: var(--vermilion);
-  color: #fff5e8;
+  background: linear-gradient(145deg, #c6432e, #9e2d1d);
+  border: 1px solid rgba(255, 224, 168, 0.4);
+  color: #fff6ea;
   font-size: 13px;
   font-weight: 700;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   letter-spacing: 1px;
+  box-shadow: 0 4px 12px rgba(184, 59, 42, 0.35);
 }
 
 .brand-text h1 {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
-  color: var(--paper);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: #fbf2e1;
+  line-height: 1.25;
 }
 
-.brand-text p {
-  font-size: 11px;
+.title-dot {
+  color: var(--gold);
+  margin: 0 2px;
+}
+
+.brand-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  letter-spacing: 1.8px;
   color: var(--paper-muted);
-  margin-top: 2px;
+  margin-top: 4px;
+}
+
+.meta-sep {
+  color: rgba(230, 191, 99, 0.45);
+}
+
+.meta-date {
+  color: var(--gold);
+  letter-spacing: 2px;
+  font-weight: 600;
 }
 
 .top-actions {

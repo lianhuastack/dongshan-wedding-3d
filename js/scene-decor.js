@@ -772,9 +772,10 @@ export function buildWeddingDecor(scene) {
   fanFlR.position.set(6.75 - 0.95, 0.34, -0.4 + 1.12);
   floralCardsGroup.add(fanFlR);
 
-  const fanUmbrella = createOilPaperUmbrella({ radius: 0.52, poleHeight: 0.62, style: 'yellow' });
-  fanUmbrella.position.set(-0.98, 0.28, 1.85);
-  fanUmbrella.rotation.set(0.28, -0.4, 0.64);
+  // Place yellow oil-paper umbrella cleanly IN FRONT of the right floral mound (clear of column at Z=1.4!)
+  const fanUmbrella = createOilPaperUmbrella({ radius: 0.44, poleHeight: 0.54, style: 'yellow' });
+  fanUmbrella.position.set(-1.32, 0.22, 0.88);
+  fanUmbrella.rotation.set(0.22, -0.35, 0.58);
   fanGroup.add(fanUmbrella);
 
   group.add(fanGroup);
