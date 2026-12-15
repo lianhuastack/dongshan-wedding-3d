@@ -109,8 +109,8 @@ function makeDataCanvasTexture(rgbaFunc, w, h, srgb = false, repeatX = 1, repeat
  * 1. Courtyard Flagstone PBR Material (青石板路: 凹凸石块、缝隙青苔、微湿粗糙度层次)
  */
 export function createFlagstonePBR(repeatX = 4.5, repeatY = 4.5) {
-  const w = 512;
-  const h = 512;
+  const w = 256;
+  const h = 256;
   const height = new Float32Array(w * h);
   const rough = new Float32Array(w * h);
   const ao = new Float32Array(w * h);
@@ -228,8 +228,8 @@ export function createFlagstonePBR(repeatX = 4.5, repeatY = 4.5) {
  * 2. Chiseled Bluestone Step / Plinth PBR (凿面青石台阶与石柱础)
  */
 export function createChiseledStonePBR(repeatX = 2, repeatY = 1) {
-  const w = 512;
-  const h = 512;
+  const w = 256;
+  const h = 256;
   const height = new Float32Array(w * h);
 
   const map = makeDataCanvasTexture(
@@ -290,8 +290,8 @@ export function createChiseledStonePBR(repeatX = 2, repeatY = 1) {
  * 3. Antique Chinese Dark Timber PBR (古建深栗色老木纹理：细腻木纹 + 漆面哑光反射)
  */
 export function createAgedTimberPBR(repeatX = 1, repeatY = 2) {
-  const w = 512;
-  const h = 512;
+  const w = 256;
+  const h = 256;
   const height = new Float32Array(w * h);
 
   const map = makeDataCanvasTexture(
@@ -355,8 +355,8 @@ export function createAgedTimberPBR(repeatX = 1, repeatY = 2) {
  * 4. Weathered Jiangnan Lime Plaster Wall PBR (江南斑驳粉墙)
  */
 export function createPlasterWallPBR(repeatX = 2, repeatY = 1) {
-  const w = 512;
-  const h = 512;
+  const w = 256;
+  const h = 256;
   const height = new Float32Array(w * h);
 
   const map = makeDataCanvasTexture(
@@ -399,8 +399,8 @@ export function createPlasterWallPBR(repeatX = 2, repeatY = 1) {
  * 5. Draped Yellow Silk-Crepe Fabric PBR (明黄丝绉路引地布：细密织纹法线 + 丝绸微绒光泽 Sheen)
  */
 export function createYellowCrepeFabricPBR() {
-  const w = 512;
-  const h = 512;
+  const w = 256;
+  const h = 256;
   const height = new Float32Array(w * h);
 
   const map = makeDataCanvasTexture(

@@ -184,7 +184,8 @@ def build_calligraphic_bamboo_ribbon(
 ):
     pts = [to_bl(*p) for p in control_pts_three]
     up_ref = Vector((0, -0.25, 1.0)).normalized()
-    samples = 42
+    # Smooth 3D curves (balanced resolution for crisp silhouettes & fast WebGL FPS)
+    samples = 28
 
     def frame_at(t):
         p = catmull_rom(pts, t)
@@ -213,7 +214,7 @@ def build_calligraphic_bamboo_ribbon(
         frac = 0.0 if strands == 1 else (s / (strands - 1) - 0.5)
         curve_data = bpy.data.curves.new(f"{name}_s{s}", type='CURVE')
         curve_data.dimensions = '3D'
-        curve_data.resolution_u = 16
+        curve_data.resolution_u = 8
         curve_data.bevel_mode = 'OBJECT'
         curve_data.bevel_object = slat_profile
         curve_data.use_fill_caps = True
@@ -482,6 +483,8 @@ def main():
         export_materials='EXPORT',
         export_texcoords=True,
         export_normals=True,
+        export_draco_mesh_compression_enable=True,
+        export_draco_mesh_compression_level=6,
     )
     print("EXPORTED UPGRADED MAIN STAGE GLB:", OUT_GLB)
 

@@ -191,6 +191,8 @@ def main():
         export_apply=True,
         export_materials='EXPORT',
         export_normals=True,
+        export_draco_mesh_compression_enable=True,
+        export_draco_mesh_compression_level=6,
     )
     print("EXPORTED CHIAVARI CHAIR GLB:", OUT_GLB)
 

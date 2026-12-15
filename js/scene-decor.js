@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
   createSachetSignTexture,
   createMomentSignTexture,
   createOilPaperUmbrellaTexture,
-} from './textures.js?v=2';
+} from './textures.js?v=6';
 import {
   createYellowCrepeFabricPBR,
   createBambooStripPBR,
@@ -13,7 +14,7 @@ import {
   createClayTilePBR,
   createAgedTimberPBR,
   createContactShadowMesh,
-} from './pbr-materials.js';
+} from './pbr-materials.js?v=6';
 
 /**
  * Full-Courtyard High-Craft Wedding Decor:
@@ -51,9 +52,13 @@ export function buildWeddingDecor(scene) {
   };
 
   // =========================================================
-  // 1. LOAD BLENDER 5.3.1 HERO GLB (主仪式台大气飘逸竹编与精模)
+  // 1. LOAD DRACO-COMPRESSED BLENDER 5.3.1 HERO GLB (636KB!)
   // =========================================================
+  const dracoLoader = new DRACOLoader();
+  dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
   const gltfLoader = new GLTFLoader();
+  gltfLoader.setDRACOLoader(dracoLoader);
+
   gltfLoader.load(
     './assets/models/main_stage_hero.glb',
     (gltf) => {
@@ -62,7 +67,9 @@ export function buildWeddingDecor(scene) {
 
       heroRoot.traverse((child) => {
         if (!child.isMesh) return;
-        child.castShadow = true;
+        const name = child.name || '';
+        const isSmallProp = name.startsWith('Pebble_') || name.includes('_tie');
+        child.castShadow = !isSmallProp;
         child.receiveShadow = true;
 
         const matName = child.material?.name || '';
@@ -84,62 +91,6 @@ export function buildWeddingDecor(scene) {
       console.error('Failed to load Blender main_stage_hero.glb:', err);
     }
   );
-
-  // =========================================================
-  // 1B. LOAD POLY HAVEN CC0 RECOLORED 3D SCANNED FLORAL BOUQUETS
-  // =========================================================
-  function loadPolyHavenBouquets(url, placements) {
-    gltfLoader.load(
-      url,
-      (gltf) => {
-        const root = gltf.scene;
-        root.traverse((child) => {
-          if (!child.isMesh) return;
-          // Hide any flat ground-helper discs embedded in Poly Haven scan files
-          child.geometry.computeBoundingBox();
-          const bb = child.geometry.boundingBox;
-          const size = bb ? bb.getSize(new THREE.Vector3()) : new THREE.Vector3(1, 1, 1);
-          if (size.y < 0.015 && (size.x > 0.15 || size.z > 0.15)) {
-            child.visible = false;
-            return;
-          }
-          child.castShadow = true;
-          child.receiveShadow = true;
-          if (child.material) {
-            child.material.side = THREE.DoubleSide;
-            if (child.material.transparent) {
-              child.material.alphaTest = 0.45;
-              child.material.transparent = false;
-              child.material.depthWrite = true;
-            }
-          }
-        });
-        for (const p of placements) {
-          const clone = root.clone(true);
-          clone.position.set(p.x, p.y, p.z);
-          clone.rotation.y = p.ry || 0;
-          clone.scale.setScalar(p.s || 0.38);
-          group.add(clone);
-        }
-      },
-      undefined,
-      (err) => console.error(`Failed to load ${url}:`, err)
-    );
-  }
-
-  // Tuck 3D CC0 scanned floral mounds tightly into left/right floral clusters (keeping yellow aisle 100% clean!)
-  loadPolyHavenBouquets('./assets/models/polyhaven_floral_a.glb', [
-    { x: -2.45, y: 0.42, z: -4.48, ry: 0.4, s: 0.42 },
-    { x: -1.98, y: 0.01, z: -2.55, ry: 1.1, s: 0.36 },
-    { x:  2.02, y: 0.01, z: -0.35, ry: 2.4, s: 0.36 },
-    { x: -2.02, y: 0.01, z:  1.85, ry: 3.6, s: 0.36 },
-  ]);
-  loadPolyHavenBouquets('./assets/models/polyhaven_floral_b.glb', [
-    { x:  2.45, y: 0.42, z: -4.58, ry: -0.6, s: 0.42 },
-    { x:  1.98, y: 0.01, z: -2.65, ry: 1.8, s: 0.36 },
-    { x: -2.05, y: 0.01, z: -0.45, ry: 0.5, s: 0.36 },
-    { x:  2.02, y: 0.01, z:  1.75, ry: 2.9, s: 0.36 },
-  ]);
 
   // =========================================================
   // 2. PHOTOGRAPHIC TEXTURE LIBRARY (7 花艺 + 6 香囊 + 6 团扇 + 6 茶饮)
@@ -225,10 +176,9 @@ export function buildWeddingDecor(scene) {
       const w = h * asset.aspect;
       const geo = createCurvedCardGeo(w, h, spec.curve ?? 0.14, !!spec.flipX);
       const mesh = new THREE.Mesh(geo, asset.mat);
-      mesh.customDepthMaterial = asset.depthMat;
       mesh.position.set(spec.dx ?? 0, (spec.dy ?? 0) + h * 0.5, spec.dz ?? 0);
       mesh.rotation.set(spec.rx ?? 0, spec.ry ?? 0, spec.rz ?? 0);
-      mesh.castShadow = true;
+      mesh.castShadow = false;
       mesh.receiveShadow = true;
       cluster.add(mesh);
     }
@@ -353,20 +303,29 @@ export function buildWeddingDecor(scene) {
     flShadow.position.set(item.x, 0.007, item.z);
     group.add(flShadow);
 
+    // Zero-GPU-cost warm ground halo glow decal replacing 6 heavy real-time PointLights!
     const lampX = item.x * 0.86;
     const lampZ = item.z - 0.24;
     const lens = new THREE.Mesh(
-      new THREE.CircleGeometry(0.048, 16),
+      new THREE.CircleGeometry(0.048, 12),
       new THREE.MeshBasicMaterial({ color: 0xffe2a8 })
     );
     lens.rotation.x = -Math.PI / 2;
     lens.position.set(lampX, 0.114, lampZ);
     group.add(lens);
 
-    const uLight = new THREE.PointLight(0xffb85c, 0.35, 4.4, 1.7);
-    uLight.position.set(lampX, 0.44, lampZ);
-    group.add(uLight);
-    uplights.push(uLight);
+    const glowMat = new THREE.MeshBasicMaterial({
+      color: 0xffc066,
+      transparent: true,
+      opacity: 0.22,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const glowHalo = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16), glowMat);
+    glowHalo.rotation.x = -Math.PI / 2;
+    glowHalo.position.set(lampX, 0.014, lampZ);
+    group.add(glowHalo);
+    uplights.push({ mat: glowMat });
   }
 
   // =========================================================

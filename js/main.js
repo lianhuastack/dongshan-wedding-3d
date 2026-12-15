@@ -1,12 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildCourtyardArchitecture } from './scene-architecture.js?v=5';
-import { buildWeddingDecor } from './scene-decor.js?v=5';
+import { buildCourtyardArchitecture } from './scene-architecture.js?v=6';
+import { buildWeddingDecor } from './scene-decor.js?v=6';
 
 // =========================================================
 // 1. STATION PRESETS (Camera Views + Real Empty-Venue Data)
@@ -53,16 +48,17 @@ const STATIONS = {
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 
+const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth < 820;
 const renderer = new THREE.WebGLRenderer({
-  antialias: true,
+  antialias: !isMobile,
   powerPreference: 'high-performance',
 });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 1.06;
 container.appendChild(renderer.domElement);
 
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 320);
@@ -179,37 +175,28 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xffa756, 2.35);
 sunLight.position.set(-10.5, 6.2, 7.5);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.set(1024, 1024);
 sunLight.shadow.camera.near = 2;
 sunLight.shadow.camera.far = 36;
 sunLight.shadow.camera.left = -12;
 sunLight.shadow.camera.right = 12;
 sunLight.shadow.camera.top = 12;
 sunLight.shadow.camera.bottom = -12;
-sunLight.shadow.bias = -0.00025;
-sunLight.shadow.normalBias = 0.025;
+sunLight.shadow.bias = -0.0003;
+sunLight.shadow.normalBias = 0.03;
 scene.add(sunLight);
 
 // Soft twilight-violet cool sky fill from opposite side for rich cinematic contrast
-const fillLight = new THREE.DirectionalLight(0x8ea4d2, 0.48);
+const fillLight = new THREE.DirectionalLight(0x8ea4d2, 0.52);
 fillLight.position.set(8.5, 7.0, -4.5);
 scene.add(fillLight);
 
-// Warm corridor architectural accent lights
-const stageWarmLight = new THREE.PointLight(0xffbd6b, 1.45, 10.5, 1.45);
+// 2 lean warm corridor fill lights (replacing 10+ heavy PointLights for 60fps mobile performance!)
+const stageWarmLight = new THREE.PointLight(0xffbd6b, 1.5, 13.0, 1.4);
 stageWarmLight.position.set(0, 2.75, -5.05);
 scene.add(stageWarmLight);
 
-const sachetWarmLight = new THREE.PointLight(0xffc97d, 1.05, 8.0, 1.5);
-sachetWarmLight.position.set(-5.6, 2.4, -1.5);
-scene.add(sachetWarmLight);
-
-const fanWarmLight = new THREE.PointLight(0xffd292, 1.15, 8.0, 1.5);
-fanWarmLight.position.set(6.4, 2.5, -0.4);
-scene.add(fanWarmLight);
-
-// Warm hallway ceiling light over the Chiavari seating
-const hallwayWarmLight = new THREE.PointLight(0xffc37a, 1.1, 9.5, 1.5);
+const hallwayWarmLight = new THREE.PointLight(0xffc37a, 1.15, 11.0, 1.45);
 hallwayWarmLight.position.set(0, 3.05, 8.2);
 scene.add(hallwayWarmLight);
 
@@ -222,49 +209,12 @@ loaderFill.style.width = '40%';
 const { lanternLights } = buildCourtyardArchitecture(scene);
 loaderFill.style.width = '75%';
 
-const { swayItems, uplights, floralCardsGroup } = buildWeddingDecor(scene);
+const { swayItems, uplights } = buildWeddingDecor(scene);
 loaderFill.style.width = '100%';
-
-// Post-Processing: RenderPass -> GTAO (Solid architecture only) -> Restrained Bloom -> ACES Output
-const composer = new EffectComposer(renderer);
-composer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-composer.setSize(window.innerWidth, window.innerHeight);
-
-const renderPass = new RenderPass(scene, camera);
-composer.addPass(renderPass);
-
-const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
-gtaoPass.output = GTAOPass.OUTPUT.Default;
-gtaoPass.updateGtaoMaterial({
-  radius: 0.42,
-  distanceExponent: 1.8,
-  thickness: 0.85,
-  scale: 1.0,
-  samples: 12,
-});
-gtaoPass.blendIntensity = 0.68;
-const origGtaoRender = gtaoPass.render.bind(gtaoPass);
-gtaoPass.render = (r, writeBuf, readBuf, dt, mask) => {
-  if (floralCardsGroup) floralCardsGroup.visible = false;
-  origGtaoRender(r, writeBuf, readBuf, dt, mask);
-  if (floralCardsGroup) floralCardsGroup.visible = true;
-};
-composer.addPass(gtaoPass);
-
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.18,
-  0.45,
-  1.0
-);
-composer.addPass(bloomPass);
-
-const outputPass = new OutputPass();
-composer.addPass(outputPass);
 
 setTimeout(() => {
   document.getElementById('loader').classList.add('hidden');
-}, 420);
+}, 260);
 
 // =========================================================
 // 4. AMBIENT PARTICLES: GOLDEN PETALS & IRIDESCENT BUBBLES
@@ -295,18 +245,18 @@ for (let i = 0; i < PETAL_COUNT; i++) {
 }
 scene.add(petalGroup);
 
-const BUBBLE_COUNT = 75;
+// Lightweight physical bubbles (avoid expensive transmission refraction pass on mobile!)
+const BUBBLE_COUNT = isMobile ? 38 : 60;
 const bubbleGroup = new THREE.Group();
 bubbleGroup.visible = true; // 默认开启泡泡氛围!
 const bubbleData = [];
-const bubbleGeo = new THREE.SphereGeometry(0.065, 14, 12);
+const bubbleGeo = new THREE.SphereGeometry(0.065, 10, 8);
 const bubbleMat = new THREE.MeshPhysicalMaterial({
-  color: 0xffffff,
-  roughness: 0.05,
-  metalness: 0.1,
-  transmission: 0.85,
+  color: 0xfff8f0,
+  roughness: 0.08,
+  metalness: 0.15,
   transparent: true,
-  opacity: 0.48,
+  opacity: 0.36,
   iridescence: 1.0,
   iridescenceIOR: 1.33,
 });
@@ -625,54 +575,7 @@ function updateHotspotPins() {
   }
 }
 
-// =========================================================
-// 7. AUTO-CAPTURE CRISP EMPTY-VENUE FRAMES FROM WALKTHROUGH VIDEO
-// =========================================================
-function captureVideoThumbnails() {
-  const hiddenVideo = document.createElement('video');
-  hiddenVideo.src = './assets/video/walkthrough.mp4';
-  hiddenVideo.muted = true;
-  hiddenVideo.playsInline = true;
-  hiddenVideo.crossOrigin = 'anonymous';
-  hiddenVideo.preload = 'auto';
-
-  const jobs = [
-    { sec: 1.5, stationKeys: ['overview', 'stage'], imgSelector: 'img[data-video-frame="stage"]' },
-    { sec: 31.5, stationKeys: ['fans'], imgSelector: 'img[data-video-frame="fans"]' },
-  ];
-  let idx = 0;
-
-  hiddenVideo.addEventListener('loadeddata', () => {
-    hiddenVideo.currentTime = jobs[0].sec;
-  });
-
-  hiddenVideo.addEventListener('seeked', () => {
-    const job = jobs[idx];
-    if (!job) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = hiddenVideo.videoWidth || 720;
-    canvas.height = hiddenVideo.videoHeight || 1280;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(hiddenVideo, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-
-    for (const sk of job.stationKeys) {
-      if (!STATIONS[sk]) continue;
-      STATIONS[sk].img = dataUrl;
-      if (activeView === sk) {
-        document.getElementById('station-img').src = dataUrl;
-      }
-    }
-    const galleryImg = document.querySelector(job.imgSelector);
-    if (galleryImg) galleryImg.src = dataUrl;
-
-    idx++;
-    if (idx < jobs.length) {
-      hiddenVideo.currentTime = jobs[idx].sec;
-    }
-  });
-}
-captureVideoThumbnails();
+// Note: Walkthrough video (18MB) is loaded strictly on-demand when user opens "空场实拍" to keep initial load fast!
 
 // =========================================================
 // 8. UI CONTROLS & MEDIA MODAL
@@ -837,13 +740,11 @@ function animate() {
   hemiLight.intensity = THREE.MathUtils.lerp(0.72, 1.05, noonFactor);
   sunLight.intensity = THREE.MathUtils.lerp(2.35, 2.6, noonFactor);
   fillLight.intensity = THREE.MathUtils.lerp(0.48, 0.35, noonFactor);
-  stageWarmLight.intensity = THREE.MathUtils.lerp(1.45, 0.55, noonFactor);
-  sachetWarmLight.intensity = THREE.MathUtils.lerp(1.05, 0.45, noonFactor);
-  fanWarmLight.intensity = THREE.MathUtils.lerp(1.15, 0.45, noonFactor);
-  hallwayWarmLight.intensity = THREE.MathUtils.lerp(1.1, 0.45, noonFactor);
+  stageWarmLight.intensity = THREE.MathUtils.lerp(1.5, 0.55, noonFactor);
+  hallwayWarmLight.intensity = THREE.MathUtils.lerp(1.15, 0.45, noonFactor);
 
   for (const u of uplights) {
-    u.intensity = THREE.MathUtils.lerp(0.85, 0.12, noonFactor);
+    if (u.mat) u.mat.opacity = THREE.MathUtils.lerp(0.24, 0.04, noonFactor);
   }
   for (const l of lanternLights) {
     l.light.intensity = THREE.MathUtils.lerp(1.15, 0.25, noonFactor);
@@ -883,7 +784,7 @@ function animate() {
   controls.update();
   syncRotationDialUI();
   updateHotspotPins();
-  composer.render();
+  renderer.render(scene, camera);
 }
 
 animate();
@@ -894,6 +795,4 @@ window.addEventListener('resize', () => {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
-  composer.setSize(w, h);
-  gtaoPass.setSize(w, h);
 });
