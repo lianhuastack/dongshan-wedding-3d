@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildCourtyardArchitecture } from './scene-architecture.js?v=7';
-import { buildWeddingDecor } from './scene-decor.js?v=7';
+import { buildCourtyardArchitecture } from './scene-architecture.js?v=8';
+import { buildWeddingDecor } from './scene-decor.js?v=8';
 
 // =========================================================
 // 1. STATION PRESETS (Camera Views)
@@ -49,12 +49,16 @@ container.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 320);
 camera.position.copy(STATIONS.entrance.camPos);
 
+const EYE_HEIGHT = 1.68;
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.maxPolarAngle = Math.PI * 0.488;
-controls.minDistance = 1.0;
-controls.maxDistance = 42.0;
+controls.dampingFactor = 0.08;
+controls.rotateSpeed = 0.36; // gentle calm rotation speed
+controls.enablePan = false;  // prevent accidentally flying up/away
+controls.minPolarAngle = Math.PI * 0.32;
+controls.maxPolarAngle = Math.PI * 0.62;
+controls.minDistance = 0.8;
+controls.maxDistance = 24.0;
 controls.target.copy(STATIONS.entrance.target);
 
 /**
@@ -355,46 +359,64 @@ function applyFreeWalk(dt) {
 
   moveRight.crossVectors(moveForward, THREE.Object3D.DEFAULT_UP).normalize();
 
-  const walkSpeed = 3.2;
+  const walkSpeed = 2.6;
   moveDelta
     .set(0, 0, 0)
     .addScaledVector(moveForward, inputY * walkSpeed * dt)
     .addScaledVector(moveRight, inputX * walkSpeed * dt);
 
-  // Clamp smoothly within expanded ancient-town map bounds (able to stroll out onto the South stone street!)
-  const nextX = THREE.MathUtils.clamp(camera.position.x + moveDelta.x, -24.0, 24.0);
-  const nextZ = THREE.MathUtils.clamp(camera.position.z + moveDelta.z, -16.0, 26.0);
+  // Ground-locked walking: strictly horizontal movement at human eye height (never flies up!)
+  const nextX = THREE.MathUtils.clamp(camera.position.x + moveDelta.x, -22.0, 22.0);
+  const nextZ = THREE.MathUtils.clamp(camera.position.z + moveDelta.z, -14.0, 25.0);
   const actualDx = nextX - camera.position.x;
   const actualDz = nextZ - camera.position.z;
 
   camera.position.x = nextX;
   camera.position.z = nextZ;
+  // Gently keep camera at ground eye-level while walking
+  const dy = (EYE_HEIGHT - camera.position.y) * Math.min(1, dt * 6.0);
+  camera.position.y += dy;
   controls.target.x += actualDx;
   controls.target.z += actualDz;
+  controls.target.y += dy;
 }
 
 // =========================================================
-// 5B. CIRCULAR ROTATION ANGLE CONTROL KNOB (右下角视角旋转旋钮)
+// 5B. CIRCULAR 2D LOOK CONTROL (右下角左右+上下缓速旋转视角，贴地不飞起)
 // =========================================================
 const rotDial = document.getElementById('rot-dial');
 const rotRing = document.getElementById('rot-ring');
-const rotPointer = document.getElementById('rot-pointer');
-const rotReadout = document.getElementById('rot-readout');
+const rotKnob = document.getElementById('rot-knob');
 
+const lookVec = { x: 0, y: 0 }; // x: yaw [-1..1], y: pitch [-1..1]
 let rotDragging = false;
 let rotPointerId = null;
-let rotLastAngle = 0;
 
-function getPointerAngleRad(clientX, clientY) {
+function updateLookPadFromPoint(clientX, clientY) {
   const rect = rotRing.getBoundingClientRect();
-  return Math.atan2(clientY - (rect.top + rect.height / 2), clientX - (rect.left + rect.width / 2));
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const maxR = rect.width * 0.36;
+
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+  rotKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  lookVec.x = dx / maxR;
+  lookVec.y = -dy / maxR; // up = tilt view upward (+1)
 }
 
-function rotateViewByDelta(deltaRad) {
-  // Rotate camera look direction smoothly around camera position (first-person yaw turn)
-  const offset = new THREE.Vector3().subVectors(controls.target, camera.position);
-  offset.applyAxisAngle(THREE.Object3D.DEFAULT_UP, -deltaRad);
-  controls.target.copy(camera.position).add(offset);
+function resetLookPad() {
+  rotDragging = false;
+  rotPointerId = null;
+  lookVec.x = 0;
+  lookVec.y = 0;
+  rotKnob.style.transform = 'translate(0px, 0px)';
+  rotDial.classList.remove('active');
 }
 
 rotRing.addEventListener('pointerdown', (e) => {
@@ -405,36 +427,39 @@ rotRing.addEventListener('pointerdown', (e) => {
   rotDial.classList.add('active');
   isFlying = false;
   stopCeremonialTour();
-  rotLastAngle = getPointerAngleRad(e.clientX, e.clientY);
+  updateLookPadFromPoint(e.clientX, e.clientY);
 });
 
 rotRing.addEventListener('pointermove', (e) => {
   if (!rotDragging || e.pointerId !== rotPointerId) return;
   e.stopPropagation();
-  const curAngle = getPointerAngleRad(e.clientX, e.clientY);
-  let delta = curAngle - rotLastAngle;
-  if (delta > Math.PI) delta -= Math.PI * 2;
-  if (delta < -Math.PI) delta += Math.PI * 2;
-  rotLastAngle = curAngle;
-  rotateViewByDelta(delta * 1.15);
+  updateLookPadFromPoint(e.clientX, e.clientY);
 });
 
-function stopRotDrag() {
-  rotDragging = false;
-  rotPointerId = null;
-  rotDial.classList.remove('active');
-}
 rotRing.addEventListener('pointerup', (e) => {
-  if (e.pointerId === rotPointerId) stopRotDrag();
+  if (e.pointerId === rotPointerId) resetLookPad();
 });
-rotRing.addEventListener('pointercancel', stopRotDrag);
+rotRing.addEventListener('pointercancel', resetLookPad);
 
-const lookDirTmp = new THREE.Vector3();
-function syncRotationDialUI() {
-  camera.getWorldDirection(lookDirTmp);
-  const yawDeg = ((Math.atan2(lookDirTmp.x, -lookDirTmp.z) * 180) / Math.PI + 360) % 360;
-  rotPointer.style.transform = `rotate(${yawDeg.toFixed(1)}deg)`;
-  rotReadout.textContent = `${Math.round(yawDeg)}°`;
+function applyGentleLook(dt) {
+  if (Math.hypot(lookVec.x, lookVec.y) < 0.04) return;
+
+  // Keep camera grounded in place while smoothly rotating look direction (left/right yaw + up/down pitch)
+  const offset = new THREE.Vector3().subVectors(controls.target, camera.position);
+  const dist = Math.max(1.5, offset.length());
+
+  // Gentle angular speeds: ~36 deg/sec horizontal, ~24 deg/sec vertical
+  const yawDelta = -lookVec.x * 0.62 * dt;
+  const pitchDelta = lookVec.y * 0.42 * dt;
+
+  const spherical = new THREE.Spherical().setFromVector3(offset);
+  spherical.theta += yawDelta;
+  // Clamp vertical tilt safely between looking down ~26° and looking up ~30° (never flips or flies!)
+  spherical.phi = THREE.MathUtils.clamp(spherical.phi - pitchDelta, Math.PI * 0.33, Math.PI * 0.64);
+  spherical.radius = dist;
+
+  offset.setFromSpherical(spherical);
+  controls.target.copy(camera.position).add(offset);
 }
 
 // =========================================================
@@ -612,6 +637,7 @@ function animate() {
   const elapsed = clock.elapsedTime;
 
   applyFreeWalk(dt);
+  applyGentleLook(dt);
   updateCeremonialTour(dt);
 
   if (isFlying) {
@@ -679,7 +705,6 @@ function animate() {
   }
 
   controls.update();
-  syncRotationDialUI();
   updateHotspotPins();
   renderer.render(scene, camera);
 }

@@ -80,8 +80,8 @@
     </button>
   </nav>
 
-  <!-- Circular Free-Walk Roaming Joystick (左下角圆形漫游控制键) -->
-  <div class="roam-pad" id="roam-pad" aria-label="圆形漫游控制键" title="拖动圆形摇杆在院内自由漫游（也支持 WASD 键）">
+  <!-- Circular Free-Walk Roaming Joystick (左下角行走摇杆) -->
+  <div class="roam-pad" id="roam-pad" aria-label="行走漫游控制键" title="拖动摇杆在地面平视行走（也支持 WASD 键）">
     <div class="roam-ring">
       <span class="roam-arrow up">▲</span>
       <span class="roam-arrow down">▼</span>
@@ -89,24 +89,26 @@
       <span class="roam-arrow right">►</span>
       <div class="roam-knob" id="roam-knob"></div>
     </div>
-    <span class="roam-label">漫游</span>
+    <span class="roam-label">行走</span>
   </div>
 
-  <!-- Circular Rotation Angle Control Knob (右下角圆形视角旋转旋钮) -->
-  <div class="rot-dial" id="rot-dial" aria-label="视角旋转旋钮" title="拖动旋钮 360° 调整观看角度">
+  <!-- Circular 2D Look Control Knob (右下角左右上下缓速视角旋钮) -->
+  <div class="rot-dial" id="rot-dial" aria-label="左右上下视角旋转控制键" title="拖动旋钮缓缓左右、上下环顾四周">
     <div class="rot-ring" id="rot-ring">
-      <div class="rot-ticks"></div>
-      <div class="rot-pointer" id="rot-pointer"><span class="rot-dot"></span></div>
-      <div class="rot-center" id="rot-readout">0°</div>
+      <span class="roam-arrow up">▲</span>
+      <span class="roam-arrow down">▼</span>
+      <span class="roam-arrow left">◄</span>
+      <span class="roam-arrow right">►</span>
+      <div class="roam-knob" id="rot-knob"></div>
     </div>
-    <span class="roam-label">旋转角度</span>
+    <span class="roam-label">视角旋转</span>
   </div>
 
   <!-- Subtle Controls Hint -->
   <div class="controls-hint" id="controls-hint">
-    左下角圆形摇杆漫游 · 右下角圆形旋钮调视角 · 滚轮缩放
+    左下角摇杆平地行走 · 右下角摇杆缓速左右上下看 · 滚轮微调远近
   </div>
 
-  <script type="module" src="./js/main.js?v=7"></script>
+  <script type="module" src="./js/main.js?v=8"></script>
 </body>
 </html>

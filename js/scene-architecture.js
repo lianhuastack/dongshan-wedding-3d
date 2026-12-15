@@ -604,144 +604,16 @@ export function buildCourtyardArchitecture(scene) {
   }
 
   // =========================================================
-  // 6. SURROUNDING JIANGNAN ANCIENT TOWN ARCHITECTURE (周边古建群落大地图)
-  // Neighboring white-wall black-tile residences, horse-head gables (马头墙),
-  // ancient street facades, courtyard trees & distant misty hills
+  // 6. OPEN HORIZON GROUND & DISTANT MISTY HILLS (去除周边建筑，仅保留石板路、大地与远山天空)
   // =========================================================
-  function addJiangnanHouse({ x, z, w, d, h = 5.2, rotY = 0, withMatou = true }) {
-    const hGrp = new THREE.Group();
-    hGrp.position.set(x, 0, z);
-    hGrp.rotation.y = rotY;
-
-    // White lime-plaster main volume
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plasterMat);
-    body.position.y = h / 2;
-    body.castShadow = true;
-    body.receiveShadow = true;
-    hGrp.add(body);
-
-    // Dark stone base plinth band (墙裙)
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.65, d + 0.08), stepStoneMat);
-    plinth.position.y = 0.325;
-    hGrp.add(plinth);
-
-    // Pitched black-tile dual-slope roof
-    const slopeDepth = d * 0.62;
-    const tileClone = roofTileTex.clone();
-    tileClone.needsUpdate = true;
-    tileClone.repeat.set(Math.max(3, Math.round(w * 0.7)), 3);
-    const hRoofMat = new THREE.MeshStandardMaterial({ map: tileClone, roughness: 0.74, metalness: 0.06 });
-
-    for (const dir of [-1, 1]) {
-      const slope = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.16, slopeDepth), hRoofMat);
-      slope.position.set(0, h + 0.55, dir * (d * 0.26));
-      slope.rotation.x = dir * 0.42;
-      slope.castShadow = true;
-      hGrp.add(slope);
-    }
-    // Roof ridge beam (屋脊)
-    const ridge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.75, 0.24, 0.24), clayTileMat);
-    ridge.position.y = h + 1.18;
-    hGrp.add(ridge);
-
-    // Stepped Huizhou/Jiangnan Horse-Head Gable Walls (马头墙) on both ends
-    if (withMatou) {
-      for (const side of [-1, 1]) {
-        const gx = side * (w / 2 + 0.12);
-        const tiers = [
-          { y: h + 0.45, hh: 0.9, dd: d + 0.45 },
-          { y: h + 1.15, hh: 0.75, dd: d * 0.66 },
-          { y: h + 1.72, hh: 0.55, dd: d * 0.32 },
-        ];
-        for (const t of tiers) {
-          const gable = new THREE.Mesh(new THREE.BoxGeometry(0.28, t.hh, t.dd), plasterMat);
-          gable.position.set(gx, t.y, 0);
-          hGrp.add(gable);
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, t.dd + 0.18), clayTileMat);
-          cap.position.set(gx, t.y + t.hh / 2 + 0.05, 0);
-          hGrp.add(cap);
-        }
-      }
-    }
-
-    // Traditional wooden lattice windows on front facade
-    const winCount = Math.max(2, Math.floor(w / 3.6));
-    for (let i = 0; i < winCount; i++) {
-      const wx = -w * 0.34 + (winCount === 1 ? 0 : (i / (winCount - 1)) * (w * 0.68));
-      const win = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.35, 0.12), latticeMat);
-      win.position.set(wx, h * 0.62, d / 2 + 0.03);
-      hGrp.add(win);
-    }
-
-    group.add(hGrp);
-  }
-
-  // Neighboring ancient residences flanking East, West, North, and across the South stone street
-  addJiangnanHouse({ x: -16.2, z: -2.0, w: 12.0, d: 13.5, h: 5.8, rotY: Math.PI / 2 });
-  addJiangnanHouse({ x: -16.8, z: 11.2, w: 10.5, d: 9.5,  h: 4.8, rotY: 0 });
-  addJiangnanHouse({ x:  16.4, z: -1.5, w: 12.5, d: 13.5, h: 6.2, rotY: -Math.PI / 2 });
-  addJiangnanHouse({ x:  16.8, z: 11.4, w: 11.0, d: 9.2,  h: 5.0, rotY: 0 });
-  addJiangnanHouse({ x:  -9.5, z: -17.5, w: 15.0, d: 9.0, h: 7.0, rotY: 0 });
-  addJiangnanHouse({ x:   9.8, z: -18.0, w: 14.0, d: 9.5, h: 6.4, rotY: 0 });
-  // Across the South ancient street (南街对面古建商铺与茶楼)
-  addJiangnanHouse({ x: -12.5, z: 27.5, w: 13.5, d: 9.0, h: 5.4, rotY: Math.PI });
-  addJiangnanHouse({ x:   2.5, z: 28.2, w: 12.0, d: 8.5, h: 6.0, rotY: Math.PI });
-  addJiangnanHouse({ x:  16.5, z: 27.2, w: 13.0, d: 9.2, h: 5.2, rotY: Math.PI });
-
-  // Courtyard perimeter garden walls along the stone street
-  for (const wx of [-24.5, 24.5]) {
-    const laneWall = new THREE.Mesh(new THREE.BoxGeometry(11.0, 2.8, 0.32), plasterMat);
-    laneWall.position.set(wx, 1.4, 12.2);
-    group.add(laneWall);
-    const laneCap = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.16, 0.56), clayTileMat);
-    laneCap.position.set(wx, 2.88, 12.2);
-    group.add(laneCap);
-  }
-
-  // Stylized ancient courtyard trees framing the outer town streets
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x453528, roughness: 0.92 });
-  const canopyMats = [
-    new THREE.MeshStandardMaterial({ color: 0x3b592c, roughness: 0.88 }),
-    new THREE.MeshStandardMaterial({ color: 0x4e6c32, roughness: 0.88 }),
-    new THREE.MeshStandardMaterial({ color: 0x8f6b2c, roughness: 0.86 }), // autumn ginkgo tint
-  ];
-  const treePositions = [
-    [-11.2, 14.5, 1.15, 2],
-    [ 11.4, 14.2, 1.25, 0],
-    [-22.0, 17.8, 1.35, 1],
-    [ 22.8, 18.2, 1.2,  2],
-    [-19.5, -13.5, 1.4, 0],
-    [ 19.5, -13.2, 1.3, 1],
-    [ -6.8, 22.8, 1.1,  2],
-    [ 10.5, 22.6, 1.25, 0],
-  ];
-  for (const [tx, tz, sc, ci] of treePositions) {
-    const tGrp = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 2.8, 8), trunkMat);
-    trunk.position.y = 1.4;
-    trunk.castShadow = true;
-    tGrp.add(trunk);
-    for (let k = 0; k < 5; k++) {
-      const a = k * 1.25;
-      const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 + (k % 2) * 0.3, 1), canopyMats[ci]);
-      puff.position.set(Math.cos(a) * 0.75, 3.15 + (k % 3) * 0.55, Math.sin(a) * 0.75);
-      puff.castShadow = true;
-      tGrp.add(puff);
-    }
-    tGrp.position.set(tx, 0, tz);
-    tGrp.scale.setScalar(sc);
-    group.add(tGrp);
-  }
-
-  // Distant misty Jiangnan mountain silhouettes around the horizon (远山黛影)
   const hillMat = new THREE.MeshStandardMaterial({ color: 0x4c5866, roughness: 0.98, metalness: 0.0 });
   const hillSpecs = [
-    [-65, -75, 42, 18, 28],
-    [  5, -88, 55, 24, 34],
-    [ 72, -70, 46, 20, 30],
-    [-85,  15, 36, 16, 48],
-    [ 88,  10, 38, 19, 46],
-    [  0,  88, 68, 17, 32],
+    [-65, -85, 42, 16, 28],
+    [  5, -96, 55, 22, 34],
+    [ 72, -80, 46, 18, 30],
+    [-92,  15, 36, 15, 48],
+    [ 92,  10, 38, 17, 46],
+    [  0,  96, 68, 15, 32],
   ];
   for (const [hx, hz, rx, ry, rz] of hillSpecs) {
     const hill = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 7), hillMat);
