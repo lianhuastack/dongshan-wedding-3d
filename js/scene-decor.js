@@ -118,33 +118,33 @@ export function buildWeddingDecor(scene) {
     return { tex, aspect, mat, depthMat };
   }
 
-  // 7 distinct photographic floral assets
+  // 7 distinct photographic floral assets (transparent WebP)
   const florals = {
-    roofAsym: makeAlphaAsset('./assets/textures/floral_roof_asym.png', 1092 / 679),
-    centerVert: makeAlphaAsset('./assets/textures/floral_center_vert.png', 673 / 1176),
-    hanging: makeAlphaAsset('./assets/textures/floral_hanging.png', 970 / 624),
-    mound: makeAlphaAsset('./assets/textures/floral_mound.png', 935 / 643),
-    moundGold: makeAlphaAsset('./assets/textures/floral_mound_gold.png', 1051 / 638),
-    aisle: makeAlphaAsset('./assets/textures/floral_aisle.png', 1130 / 559),
-    fernFan: makeAlphaAsset('./assets/textures/floral_fern_fan.png', 980 / 721),
+    roofAsym: makeAlphaAsset('./assets/textures/floral_roof_asym.webp', 1092 / 679),
+    centerVert: makeAlphaAsset('./assets/textures/floral_center_vert.webp', 673 / 1176),
+    hanging: makeAlphaAsset('./assets/textures/floral_hanging.webp', 970 / 624),
+    mound: makeAlphaAsset('./assets/textures/floral_mound.webp', 935 / 643),
+    moundGold: makeAlphaAsset('./assets/textures/floral_mound_gold.webp', 1051 / 638),
+    aisle: makeAlphaAsset('./assets/textures/floral_aisle.webp', 1130 / 559),
+    fernFan: makeAlphaAsset('./assets/textures/floral_fern_fan.webp', 980 / 721),
   };
 
   // 6 distinct Chinese porcelain & embroidered hanging sachets
   const sachetAspects = [119 / 621, 118 / 620, 118 / 619, 137 / 622, 195 / 620, 159 / 621];
   const sachetAssets = sachetAspects.map((asp, i) =>
-    makeAlphaAsset(`./assets/textures/sachet_${i}.png`, asp, 0.35, 0.55)
+    makeAlphaAsset(`./assets/textures/sachet_${i}.webp`, asp, 0.35, 0.55)
   );
 
   // 6 distinct traditional Chinese painted fans
   const fanAspects = [195 / 393, 190 / 394, 192 / 424, 193 / 393, 194 / 393, 175 / 394];
   const fanAssets = fanAspects.map((asp, i) =>
-    makeAlphaAsset(`./assets/textures/fan_${i}.png`, asp, 0.35, 0.72)
+    makeAlphaAsset(`./assets/textures/fan_${i}.webp`, asp, 0.35, 0.72)
   );
 
   // 6 distinct Chinese tea & NFC fruit juice bottles
   const drinkAspects = [147 / 421, 147 / 422, 146 / 419, 146 / 421, 146 / 422, 146 / 421];
   const drinkAssets = drinkAspects.map((asp, i) =>
-    makeAlphaAsset(`./assets/textures/drink_${i}.png`, asp, 0.35, 0.32)
+    makeAlphaAsset(`./assets/textures/drink_${i}.webp`, asp, 0.35, 0.32)
   );
 
   // Gently curved card plane so photographic cutouts wrap organically in 3D space
