@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
   createSachetSignTexture,
@@ -52,15 +51,12 @@ export function buildWeddingDecor(scene) {
   };
 
   // =========================================================
-  // 1. LOAD DRACO-COMPRESSED BLENDER 5.3.1 HERO GLB (636KB!)
+  // 1. LOAD WECHAT-SAFE MERGED BLENDER HERO GLB (zero WASM/Draco dependency!)
   // =========================================================
-  const dracoLoader = new DRACOLoader();
-  dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/');
   const gltfLoader = new GLTFLoader();
-  gltfLoader.setDRACOLoader(dracoLoader);
 
   gltfLoader.load(
-    './assets/models/main_stage_hero.glb',
+    './assets/models/main_stage_hero.glb?v=19',
     (gltf) => {
       const heroRoot = gltf.scene;
       heroRoot.name = 'BlenderMainStageHero';
@@ -784,7 +780,7 @@ export function buildWeddingDecor(scene) {
   // 7. SOUTH ENTRANCE HALLWAY — 16 BLENDER CHAMPAGNE-GOLD CHIAVARI CHAIRS
   // =========================================================
   gltfLoader.load(
-    './assets/models/chiavari_chair.glb',
+    './assets/models/chiavari_chair.glb?v=19',
     (gltf) => {
       const chairTemplate = gltf.scene;
       chairTemplate.traverse((child) => {

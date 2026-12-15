@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildCourtyardArchitecture } from './scene-architecture.js?v=18';
-import { buildWeddingDecor } from './scene-decor.js?v=18';
+import { buildCourtyardArchitecture } from './scene-architecture.js?v=19';
+import { buildWeddingDecor } from './scene-decor.js?v=19';
 
 // =========================================================
 // 1. STATION PRESETS (Camera Views)
